@@ -23,14 +23,17 @@ Shell and build files stay as they are.
 - [x] aarch64 path: `asm/cpu_aarch64.S` assembles for aarch64, `powercpu` builds and its tests pass under `qemu-aarch64` (`make cross-aarch64`)
 - [x] First CI image job run on GitHub: run `52375015891` passed
 
-- [x] Installer plan in `docs/installer.md` and first installer script `scripts/install-to-disk.sh` (dry-run and usage checks only; not run on a real disk)
+- [x] Host image includes `bootc` (needed by the installer and by `bootc upgrade`); `podman` command stays removed
+- [x] Installer plan in `docs/installer.md` and ISO build script `scripts/build-iso.sh` (`make iso`, `out/poweros-install.iso`)
+- [x] Installer ISO built from `localhost/poweros/base:latest` with `bootc-image-builder` in Docker: `out/poweros-install.iso`, 2.1 GB, ISO 9660 bootable (BIOS + UEFI), Anaconda + OCI payload in `/container`
+- [x] ISO builder image `installer/Containerfile` (renamed `bwrap` for Ubuntu AppArmor); script relaxes `kernel.apparmor_restrict_unprivileged_userns` during the build and restores it
 
 ## Remaining
 
 - [ ] Start a real GNOME session on a host with Wayland, GPU and audio
 - [ ] Test GPU and audio forwarding on real hardware
 - [ ] Check the live `pwr` backends on a running powerOS host (`bootc`, `flatpak`, `snap`, `docker`)
-- [ ] Run the installer on a real disk or QEMU disk and check the first boot
-- [ ] VM image build script and release (`docs/installer.md`, step 2)
-- [ ] Installer image and installer UI in Rust (`docs/installer.md`, steps 3 and 4)
-- [ ] Release the bare-metal installer
+- [ ] Boot the ISO in QEMU with UEFI, install to a disk and check the first boot
+- [ ] Test the ISO on real hardware
+- [ ] Build the ISO and a `qcow2` VM image in CI and publish them as release files
+- [ ] Installer UI in Rust (no Bash logic)

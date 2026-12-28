@@ -1,0 +1,14 @@
+# Builder image for the powerOS installer ISO (scripts/build-iso.sh).
+#
+# Derived from bootc-image-builder. On Ubuntu 24.04+ hosts, the AppArmor
+# profile "unpriv_bwrap" attaches to /usr/bin/bwrap by path and blocks the
+# mounts that osbuild stages make inside the bwrap sandbox. A copy with
+# another name does not get that profile. osbuild is told to use the copy.
+ARG BUILDER_BASE=quay.io/centos-bootc/bootc-image-builder:latest
+FROM ${BUILDER_BASE}
+
+RUN mv /usr/bin/bwrap /usr/bin/bwrap-poweros && \
+    sed -i 's/"bwrap",/"bwrap-poweros",/' \
+        /usr/lib/python3.12/site-packages/osbuild/buildroot.py && \
+    grep -q '"bwrap-poweros"' \
+        /usr/lib/python3.12/site-packages/osbuild/buildroot.py

@@ -1,124 +1,152 @@
-# powerOS installer plan
+# powerOS installer ISO
 
-This document describes how to install powerOS on a disk. It has two parts:
-the first installer script, and the plan for the next steps.
+This document describes how to make the powerOS installer ISO and how to
+use it. The ISO is a bootable installer. It contains the Layer 1 host image
+(`power-base`) plus the Anaconda installer. You can write it to a USB stick
+or boot it in a VM, then install powerOS on a disk.
 
-## Goal
+## Build the ISO
 
-Install the Layer 1 host image (`power-base`) to a disk, so that the machine
-boots into powerOS. The host image comes from a container image. The installer
-writes that image to the disk with `bootc`.
-
-No package install happens on the target disk. The disk gets an exact copy of
-the image, and later updates come from `bootc upgrade`.
-
-## First installer script
-
-The first step is `scripts/install-to-disk.sh`. It is a small wrapper around
-`bootc install to-disk`.
+On a machine with Docker:
 
 ```bash
-sudo scripts/install-to-disk.sh /dev/sdX
+make iso
+# or
+./scripts/build-iso.sh
 ```
 
-What the script does:
+The result is `out/poweros-install.iso`.
 
-1. Checks that the target is a block device.
-2. Shows the image, the filesystem and the target disk.
-3. Asks for a typed `yes` before it erases the disk (skip with `--yes`).
-4. Runs `bootc install to-disk --via-img <image> --filesystem <fs> <device>`.
-
-Options:
+Options for `scripts/build-iso.sh`:
 
 | Option | Meaning |
 |---|---|
-| `--image IMG` | Source image. Default: `localhost/poweros/base:latest` |
-| `--filesystem FS` | `xfs` or `ext4`. Default: `xfs` |
-| `--wipe` | Allow install on a disk that already has data |
-| `--yes` | Do not ask for confirmation |
-| `--dry-run` | Print the command and exit |
+| `--image IMG` | Host image. Default: `localhost/poweros/base:latest` |
+| `--output FILE` | ISO file. Default: `out/poweros-install.iso` |
+| `--skip-build` | Do not run `make base` first |
+| `--help` | Show the usage text |
 
-Environment variables: `IMAGE`, `BOOTC`, `POWEROS_FILESYSTEM`.
+Environment variables: `DOCKER`, `IMAGE`, `BUILDER_IMAGE`, `BUILDER_BASE`,
+`REGISTRY_IMAGE`, `REGISTRY_PORT`, `REGISTRY_NAME`, `STORAGE_VOLUME`.
 
-The script must run on a system that has `bootc`. That is a live powerOS system,
-or any bootc-capable host.
+### How the build works
 
-## How to run the first install (manual test)
+The script does these steps:
 
-1. Start a host with a spare disk (or a VM disk) and boot a bootc-capable
-   live environment.
-2. Get the powerOS repository on that host.
-3. Build or pull the image: `localhost/poweros/base:latest`.
-4. Run `sudo scripts/install-to-disk.sh --yes /dev/sdX`.
-5. Boot from the disk.
-6. Check the first boot: `pwr status`, `powerbox help`, `powercpu`,
-   `docker info`, and that `podman` is absent.
+1. Builds the host image: `make base`.
+2. Starts a local Docker registry on `127.0.0.1` and pushes the host image
+   to it.
+3. Builds the ISO builder image from `installer/Containerfile` (based on
+   `bootc-image-builder`).
+4. Copies the image into a `containers-storage` volume with `skopeo`.
+   `skopeo` runs inside the builder container, so the host needs no Podman.
+5. Runs `bootc-image-builder --type iso` in a privileged container. This
+   writes `bootiso/install.iso` (Anaconda installer) from the image.
+6. Copies the ISO to `out/poweros-install.iso`.
 
-## Planned steps
+Needs: Docker with privileged containers, network access, about 15 GB of
+free disk space, and `curl`.
 
-### Step 1: script and plan (this change)
+The build runs on a cgroup v2 host. The script passes `--cgroupns=host` and
+mounts `/sys/fs/cgroup` so the inner `podman` of the builder works.
 
-- [x] `docs/installer.md` (this file)
-- [x] `scripts/install-to-disk.sh`
+### Ubuntu and AppArmor
 
-### Step 2: VM image build
+On Ubuntu 24.04 and newer, the AppArmor profile `unpriv_bwrap` attaches to
+`/usr/bin/bwrap` and blocks mounts inside the osbuild stage sandbox (kernel
+7.0 gives `mount: /run/osbuild/tree/dev: permission denied`). The project
+does not patch the host. Instead:
 
-- [ ] Script `scripts/build-vm-image.sh`: make a disk image with
-      `bootc install to-disk --via-img`, then convert it to `qcow2`.
-- [ ] Run the install in CI or in a container, so no physical host is needed.
-- [ ] Test boot in QEMU with UEFI (`OVMF`) and `virtio-gpu`.
-- [ ] Publish the VM image as a release file.
+- `installer/Containerfile` renames the builder's `bwrap` binary to
+  `bwrap-poweros` and points osbuild at it, so the profile does not attach.
+- If `kernel.apparmor_restrict_unprivileged_userns` is `1`, the script uses
+  `sudo sysctl` to set it to `0` for the build and restores it on exit.
 
-### Step 3: installer environment
+## Use the ISO
 
-- [ ] Make an installer image: the host image plus the install script and a
-      small menu (disk choice, filesystem, confirmation).
-- [ ] Support UEFI and BIOS boot.
-- [ ] Check Secure Boot signing requirements.
-- [ ] Add optional disk encryption (LUKS) with `bootc install to-disk
-      --block-setup tpm2-luks` or an explicit passphrase.
+### Write to a USB stick
 
-### Step 4: installer UI in Rust
+```bash
+sudo dd if=out/poweros-install.iso of=/dev/sdX bs=4M status=progress oflag=sync
+```
 
-- [ ] Add an `installer/` Rust crate that uses the same checks as the script.
-- [ ] Do not shell out to Bash for logic; call `bootc` directly.
-- [ ] Show clear warnings before any disk write.
+Check the device path first. `dd` erases the whole stick.
 
-## Disk layout
+### Boot in a VM
 
-`bootc install to-disk` makes this layout by default:
+```bash
+qemu-system-x86_64 -enable-kvm -m 4096 -cpu host \
+    -drive file=out/poweros-install.iso,format=raw,media=cdrom \
+    -drive file=out/poweros.qcow2,format=qcow2,if=virtio \
+    -device virtio-vga-gl -display gtk,gl=on \
+    -device virtio-net-pci,netdev=n0 -netdev user,id=n0 \
+    -boot order=d
+```
 
-| Partition | Use |
-|---|---|
-| ESP (FAT32) | Boot loader files |
-| `/boot` | Kernel and initramfs |
-| root | The host image, read-only, with an overlay for local state |
+Then `make vm` boots the installed disk.
 
-## Safety rules
+### Install
 
-- The script never guesses a disk. The user must give the device path.
-- The script asks for a typed `yes` before it writes.
-- The script refuses to run as non-root, except with `--dry-run`.
-- A disk with existing data needs `--wipe`.
+1. Boot the ISO. The Anaconda installer starts.
+2. Pick the target disk and start the install. Anaconda deploys the
+   `power-base` host image to the disk with `bootc`.
+3. Reboot from the disk.
+4. First boot checks: `pwr status`, `powerbox help`, `powercpu`,
+   `docker info`, and `podman` is absent.
+
+## Host image requirement: `bootc`
+
+The host image must contain the `bootc` package. `bootc-image-builder` needs
+it to read the install configuration (`bootc install print-configuration`),
+and the booted system needs it for `bootc upgrade`.
+
+`bootc` requires the `podman` and `skopeo` packages. The base image keeps
+those packages as dependencies, but removes the `podman` command
+(`/usr/bin/podman`) so users use Docker. `scripts/check-images.sh` checks
+that `bootc` is present and `podman` is absent.
+
+## Status
+
+### Done
+
+- [x] `base/` installs `bootc` and keeps the `podman` command removed
+- [x] `scripts/build-iso.sh` builds `out/poweros-install.iso`
+- [x] Anaconda installer ISO built from `localhost/poweros/base:latest`:
+      2.1 GB, ISO 9660 bootable, BIOS (eltorito) and UEFI (`BOOTX64.EFI`),
+      kernel/initrd and an OCI image payload in `/container` (`out/poweros-install.iso`)
+- [x] `make iso` target
+- [x] `installer/Containerfile` ISO builder image (bwrap workaround for
+      Ubuntu AppArmor)
+
+### Remaining
+
+- [ ] Boot the ISO in QEMU with UEFI (`OVMF`) and complete an install on a
+      test disk
+- [ ] Check the first boot of the installed system
+- [ ] Test on real hardware (x86_64 first, then aarch64)
+- [ ] Build the ISO in CI and publish it as a release file
+- [ ] Build a VM disk image (`qcow2`) from the same image
+- [ ] Give the ISO a powerOS label, boot menu text and version
+- [ ] Disk encryption (LUKS) and Secure Boot notes
+- [ ] Installer UI in Rust: call `bootc` directly, without Bash logic
 
 ## Risks
 
 | Risk | Notes |
 |---|---|
-| Data loss | The install erases the target disk. Confirmation is required. |
-| Dual boot | Not supported in the first version. It needs manual partition setup. |
-| Image pull | A fresh install needs network access to pull the image, unless it runs from a local image. |
-| Secure Boot | The default boot loader is unsigned for powerOS. Document what is needed. |
+| Boot not tested | The ISO file is built and checked, but no boot, install or first boot was tested yet. |
+| Secure Boot | The default boot loader is unsigned for powerOS. |
+| Dual boot | Not supported in the first version. |
+| Network | Anaconda may need network access during install. |
+| Update source | The installed system records `localhost/poweros/base:latest` as its update source. A public registry or `pwr` repo config is needed later. |
 | Hardware | GPU and audio forwarding are not tested on real hardware yet. |
 
 ## Test plan
 
 | Test | How |
 |---|---|
-| Script syntax | `bash -n scripts/install-to-disk.sh`, run by `make check` |
-| Usage errors | No device, unknown option, missing device: exit 2 |
-| Dry run | `--dry-run` prints the exact `bootc` command and exits 0 |
-| Refusal on non-root | Run as a normal user: exit 1 |
-| Refusal on non-block device | Exit 1 and show the path |
-| Real install | QEMU with a qcow2 disk and UEFI |
-| First boot | Tools run, Podman absent, Docker present |
+| Script syntax | `bash -n scripts/build-iso.sh`, run by `make check` |
+| Usage errors | Unknown option: exit 2 |
+| ISO file | `out/poweros-install.iso` exists and has ISO 9660 boot data (checked) |
+| Install in VM | QEMU + UEFI, install to a qcow2 disk, boot it |
+| First boot | Tools run, `bootc` present, `podman` absent, Docker present |

@@ -23,9 +23,10 @@ RUN cargo build --release --locked --manifest-path cli/Cargo.toml && \
 # Final host image.
 FROM quay.io/centos-bootc/centos-bootc:stream10
 
-# Remove Podman and its helpers from the base.
+# Remove Podman user tools from the base. The bootc package depends on
+# the podman package, so the podman command is removed at the end instead.
 RUN dnf -y remove --setopt=clean_requirements_on_remove=1 \
-        podman podman-docker buildah skopeo toolbox \
+        podman-docker buildah toolbox \
     || true; \
     dnf -y install dnf-plugins-core
 
@@ -44,6 +45,11 @@ ARG HOST_PACKAGES=""
 RUN if [ -n "$HOST_PACKAGES" ]; then \
         dnf -y install $HOST_PACKAGES && dnf clean all; \
     fi
+
+# Remove the podman command. bootc needs the podman package, not the tool.
+RUN rm -f /usr/bin/podman && rm -rf /usr/libexec/podman \
+        /usr/share/bash-completion/completions/podman \
+        /usr/share/zsh/site-functions/_podman
 
 # Install powerOS tools (Rust, with Assembly CPU detection in powercpu).
 COPY --from=tools-build /out/pwr /usr/bin/pwr

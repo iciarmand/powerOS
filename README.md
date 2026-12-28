@@ -93,7 +93,7 @@ powerOS standardizes on **Docker Engine** (default) with **containerd + `nerdctl
 - `containerd` + `nerdctl` available as a drop-in for rootless and Kubernetes-adjacent workflows.
 - Distrobox/Toolbox-style container integration is reimplemented on top of Docker/containerd (see `powerbox`, below).
 
-> **Note**: RHEL 10 ships Podman by default; powerOS removes it from the base image and substitutes Docker/containerd. This is a deliberate divergence from upstream RHEL.
+> **Note**: RHEL 10 ships Podman by default; powerOS removes the `podman` command from the base image and substitutes Docker/containerd. This is a deliberate divergence from upstream RHEL. The `podman` package stays only because `bootc` depends on it.
 
 ---
 
@@ -107,6 +107,7 @@ powerOS standardizes on **Docker Engine** (default) with **containerd + `nerdctl
 | `powercpu` | Host CPU architecture and feature report | Rust + Assembly | Started |
 | `power-base` | RHEL 10 bootc image definition | Containerfile | In progress |
 | `power-ubuntu` | Ubuntu 26.04 container images | Containerfile | In progress |
+| `power-installer` | Installer ISO built from `power-base` with `bootc-image-builder` | `scripts/build-iso.sh` | Started |
 
 All user-space code is written in Rust, except the low-level CPU detection routines in Assembly (`asm/`). Each image builds its tools from source. See `TODO.md` for what remains.
 
@@ -136,8 +137,9 @@ powerOS/
 ├── asm/                   # low-level CPU detection (Assembly)
 │   ├── cpu_x86_64.S
 │   └── cpu_aarch64.S
+├── installer/             # ISO builder Containerfile (from bootc-image-builder)
 ├── vm/                    # QEMU boot script
-├── scripts/               # image checks and installer script
+├── scripts/               # image checks and ISO build script
 ├── docs/                  # architecture, roadmap and installer plan
 ├── TODO.md                # remaining work
 ├── Makefile
@@ -168,6 +170,7 @@ make all           # builds pwr, powerbox, powercpu and power-desktop-session (R
 make check         # runs cargo tests and builds and checks every native tool
 make cross-aarch64 # cross-builds and runs powercpu for aarch64 (aarch64 gcc + qemu-user)
 make images-check  # builds all images and checks the tools inside them
+make iso           # builds out/poweros-install.iso (installer ISO, needs Docker)
 ```
 
 ### Install to a VM (QEMU)
@@ -176,15 +179,18 @@ make images-check  # builds all images and checks the tools inside them
 make vm            # boots the image in QEMU with virtio-gpu
 ```
 
-### Install to bare metal
+### Install from the ISO
 
-Run this on a live powerOS or bootc host, with the host image available:
+Build the installer ISO, write it to a USB stick, then boot it:
 
 ```bash
-sudo scripts/install-to-disk.sh /dev/sdX   # asks for a typed 'yes' first
+make iso                                   # writes out/poweros-install.iso
+sudo dd if=out/poweros-install.iso of=/dev/sdX bs=4M status=progress oflag=sync
 ```
 
-See `docs/installer.md` for the installer plan and the planned VM image build.
+The Anaconda installer on the ISO deploys the `power-base` host image to the
+chosen disk. You can also boot the ISO in QEMU. See `docs/installer.md` for
+details, tests and remaining work.
 
 ### First boot
 

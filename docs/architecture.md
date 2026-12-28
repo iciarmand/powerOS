@@ -44,7 +44,9 @@ ownership conflicts and dependency solver clashes.
 ## Container runtime
 
 Docker Engine is the default. `containerd` + `nerdctl` is the alternative.
-Podman is removed from the base image.
+The `podman` command is removed from the base image; the `podman` package
+stays only because the `bootc` package depends on it. The installer ISO is
+built from the host image with `bootc-image-builder` (see `docs/installer.md`).
 
 ## Image names
 

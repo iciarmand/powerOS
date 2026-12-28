@@ -25,5 +25,7 @@
 - [x] Unit tests for `powerbox` container names (Rust)
 - [x] `pwr install --host` records host packages; `make base` bakes them into the image
 - [x] `pwr host list|add|remove` and end-to-end CLI tests
-- [x] Installer plan (`docs/installer.md`) and first installer script (`scripts/install-to-disk.sh`)
-- [ ] Bare-metal install test and VM image release
+- [x] Installer plan in `docs/installer.md` and ISO build script `scripts/build-iso.sh` (`make iso`)
+- [x] Installer ISO built from `localhost/poweros/base:latest` (`out/poweros-install.iso`, 2.1 GB, bootable BIOS + UEFI)
+- [ ] Boot the ISO in QEMU, complete an install and check the first boot
+- [ ] CI build and release of the ISO and the VM disk image
