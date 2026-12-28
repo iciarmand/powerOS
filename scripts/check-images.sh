@@ -64,6 +64,7 @@ check_base() {
     check "base: powercpu reports the host arch" run_in "$img" 'powercpu --short | grep -qE "^(x86_64|aarch64)$"'
     check "base: Docker Engine is installed" run_in "$img" 'command -v docker && rpm -q docker-ce'
     check "base: bootc is installed" run_in "$img" 'command -v bootc && bootc --version'
+    check "base: os-release is powerOS" run_in "$img" 'grep -qx "NAME=\"powerOS\"" /etc/os-release'
     check_absent "base: Podman is removed" "$img" 'command -v podman'
     check "base: bootc label is set" \
         sh -c "$DOCKER image inspect --format '{{index .Config.Labels \"containers.bootc\"}}' '$img' | grep -qx 1"

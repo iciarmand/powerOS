@@ -137,7 +137,7 @@ powerOS/
 ├── asm/                   # low-level CPU detection (Assembly)
 │   ├── cpu_x86_64.S
 │   └── cpu_aarch64.S
-├── installer/             # ISO builder Containerfile (from bootc-image-builder)
+├── installer/             # ISO builder Containerfile and ISO config (config.toml)
 ├── vm/                    # QEMU boot script
 ├── scripts/               # image checks and install image build script
 ├── docs/                  # architecture, roadmap and installer plan

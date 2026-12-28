@@ -57,6 +57,11 @@ COPY --from=tools-build /out/powerbox /usr/bin/powerbox
 COPY --from=tools-build /out/powercpu /usr/bin/powercpu
 RUN chmod 0755 /usr/bin/pwr /usr/bin/powerbox /usr/bin/powercpu
 
+# Report powerOS as the OS name. ID and VERSION_ID stay CentOS Stream 10 so
+# packages, repos and bootc keep working. The installer ISO boot menu uses
+# NAME and VERSION_ID.
+COPY base/os-release /usr/lib/os-release
+
 # Enforce SELinux and keep the rootfs immutable.
 RUN systemctl enable docker.service && \
     systemctl set-default multi-user.target

@@ -9,8 +9,8 @@
 #   --skip-build     do not rebuild the host image first
 #   -h, --help       show this help
 # Environment:
-#   DOCKER, TYPE, IMAGE, OUTPUT, BUILDER_IMAGE, BUILDER_BASE, REGISTRY_IMAGE,
-#   REGISTRY_PORT, REGISTRY_NAME, STORAGE_VOLUME
+#   DOCKER, TYPE, IMAGE, OUTPUT, BUILDER_IMAGE, BUILDER_BASE, BUILDER_CONFIG,
+#   REGISTRY_IMAGE, REGISTRY_PORT, REGISTRY_NAME, STORAGE_VOLUME
 #
 # How it works:
 #   1. Make the host image (make base) unless --skip-build is given.
@@ -33,6 +33,7 @@ IMAGE="${IMAGE:-localhost/poweros/base:latest}"
 OUTPUT="${OUTPUT:-}"
 BUILDER_IMAGE="${BUILDER_IMAGE:-localhost/poweros/iso-builder:latest}"
 BUILDER_BASE="${BUILDER_BASE:-quay.io/centos-bootc/bootc-image-builder:latest}"
+BUILDER_CONFIG="${BUILDER_CONFIG:-installer/config.toml}"
 REGISTRY_IMAGE="${REGISTRY_IMAGE:-registry:2}"
 REGISTRY_PORT="${REGISTRY_PORT:-5000}"
 REGISTRY_HOST="127.0.0.1:${REGISTRY_PORT}"
@@ -173,6 +174,13 @@ if [ -r "/proc/sys/$(echo "$APPARMOR_SYSCTL" | tr '.' '/')" ]; then
     fi
 fi
 
+# The ISO uses installer/config.toml for its volume label (bootc-image-builder
+# reads /config.toml inside the container). The qcow2 type does not use it.
+CONFIG_MOUNT=()
+if [ "$TYPE" = "iso" ] && [ -f "$BUILDER_CONFIG" ]; then
+    CONFIG_MOUNT=(-v "$(pwd)/${BUILDER_CONFIG}:/config.toml:ro")
+fi
+
 echo "== build ${TYPE} image (this takes some minutes) =="
 # --cgroupns=host and the host cgroup mount let the inner podman run inside
 # the builder container on a cgroup v2 host.
@@ -180,6 +188,7 @@ echo "== build ${TYPE} image (this takes some minutes) =="
     -v /sys/fs/cgroup:/sys/fs/cgroup:rw \
     -v "${STORAGE_VOLUME}:/var/lib/containers/storage" \
     -v "$(pwd)/${work_dir}:/output" \
+    ${CONFIG_MOUNT[@]+"${CONFIG_MOUNT[@]}"} \
     "$BUILDER_IMAGE" build \
     --type "$TYPE" \
     --output /output \

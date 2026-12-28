@@ -29,3 +29,5 @@
 - [x] Installer ISO built from `localhost/poweros/base:latest` (`out/poweros-install.iso`, 2.1 GB, bootable BIOS + UEFI)
 - [x] Boot the ISO in QEMU, complete an install and check the first boot (UEFI/OVMF, qcow2 disk, first boot checks passed)
 - [x] CI release workflow `.github/workflows/release.yml` builds the ISO and the qcow2 image and publishes them as release files; verified in runs `52394541714` and `52400533055` (release `v0.1.0-dev`)
+- [x] ISO label `powerOS-0.1-Installer` and boot menu `Install powerOS 10`; host image reports `powerOS 0.1` in `/usr/lib/os-release`
+- [x] Secure Boot and LUKS notes in `docs/installer.md`

@@ -1,0 +1,4 @@
+# bootc-image-builder config for the powerOS installer ISO.
+# Volume ID: letters, numbers, '-', '_' and '.' only (max 32 chars).
+[customizations.iso]
+volume_id = "powerOS-0.1-Installer"

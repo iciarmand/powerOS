@@ -32,7 +32,25 @@ Options for `scripts/build-image.sh`:
 | `--help` | Show the usage text |
 
 Environment variables: `DOCKER`, `IMAGE`, `BUILDER_IMAGE`, `BUILDER_BASE`,
-`REGISTRY_IMAGE`, `REGISTRY_PORT`, `REGISTRY_NAME`, `STORAGE_VOLUME`.
+`BUILDER_CONFIG`, `REGISTRY_IMAGE`, `REGISTRY_PORT`, `REGISTRY_NAME`,
+`STORAGE_VOLUME`.
+
+The ISO build mounts `installer/config.toml` as `/config.toml` in the builder
+container. This file sets the ISO volume label:
+
+```toml
+[customizations.iso]
+volume_id = "powerOS-0.1-Installer"
+```
+
+### ISO label and boot menu
+
+The ISO volume label comes from `installer/config.toml`. The boot menu text
+comes from the host image's `/usr/lib/os-release` (`base/os-release`):
+`NAME="powerOS"` gives menu entries such as `Install powerOS 10`, and
+`VERSION_ID="10"` keeps the CentOS Stream 10 package and repo compatibility.
+`PRETTY_NAME` shows the powerOS version (`powerOS 0.1 (CentOS Stream 10
+base)`). The installed system also reports `powerOS` in `/etc/os-release`.
 
 ### How the build works
 
@@ -133,6 +151,34 @@ those packages as dependencies, but removes the `podman` command
 (`/usr/bin/podman`) so users use Docker. `scripts/check-images.sh` checks
 that `bootc` is present and `podman` is absent.
 
+## Secure Boot and disk encryption
+
+### Secure Boot
+
+The boot files on the ISO and on the installed disk come from CentOS Stream
+10 packages (shim and GRUB). powerOS has no signing key of its own, and the
+ISO install test ran with Secure Boot off. To boot with Secure Boot on, a
+machine needs a powerOS key enrolled in firmware (for example with
+`mokutil`, which is in the host image) and the powerOS boot files signed
+with that key. This is not done yet. For tests, turn Secure Boot off in the
+firmware setup.
+
+### Disk encryption (LUKS)
+
+The ISO kickstart installs plain XFS partitions without encryption:
+
+```
+autopart --nohome --type=plain --fstype=xfs
+```
+
+`bootc` can run on LUKS: set up the encrypted root with Anaconda (`--encrypted`
+in a kickstart) or `systemd-cryptsetup`, mount it, then run `bootc install
+to-filesystem`. `bootc` also has `--block-setup tpm2-luks`, but the bootc
+docs do not recommend it for new systems: TPM PCR values can change and lock
+the system out, so a recovery key is required. powerOS does not set up LUKS
+yet. A full-disk encrypted install needs a custom kickstart and installer
+flow, and a test on real hardware or a VM with a TPM2 emulator.
+
 ## Status
 
 ### Done
@@ -153,6 +199,9 @@ that `bootc` is present and `podman` is absent.
 - [x] Anaconda installer ISO built from `localhost/poweros/base:latest`:
       2.1 GB, ISO 9660 bootable, BIOS (eltorito) and UEFI (`BOOTX64.EFI`),
       kernel/initrd and an OCI image payload in `/container` (`out/poweros-install.iso`)
+- [x] Branded ISO: volume ID `powerOS-0.1-Installer`, boot menu `Install powerOS 10`;
+      QEMU UEFI install with the branded ISO reached `Install finished`, and the
+      installed disk has `NAME="powerOS"` in `/usr/lib/os-release`
 - [x] `make iso` target
 - [x] Boot the ISO in QEMU with UEFI (`OVMF`) and complete an install on a
       test disk
@@ -163,8 +212,9 @@ that `bootc` is present and `podman` is absent.
 ### Remaining
 
 - [ ] Test on real hardware (x86_64 first, then aarch64)
-- [ ] Give the ISO a powerOS label, boot menu text and version
-- [ ] Disk encryption (LUKS) and Secure Boot notes
+- [x] Give the ISO a powerOS label (`powerOS-0.1-Installer`), boot menu
+      text (`Install powerOS 10`) and version (`powerOS 0.1`)
+- [x] Disk encryption (LUKS) and Secure Boot notes (see above)
 - [ ] Installer UI in Rust: call `bootc` directly, without Bash logic
 
 ## Risks
@@ -172,7 +222,8 @@ that `bootc` is present and `podman` is absent.
 | Risk | Notes |
 |---|---|
 | Unclean power off | An abrupt QEMU kill during a test left Docker's bbolt store bad (`dockerd` panic: page check failed). From a clean install and clean shutdown, Docker starts on every boot. |
-| Secure Boot | The default boot loader is unsigned for powerOS. |
+| Secure Boot | The boot files come from CentOS Stream 10 packages and are not signed with a powerOS key. Test with Secure Boot off; see the Secure Boot section. |
+| Disk encryption | The ISO installs plain unencrypted XFS partitions. LUKS needs a custom kickstart; see the LUKS section. |
 | Dual boot | Not supported in the first version. |
 | Network | Anaconda may need network access during install. |
 | Update source | The installed system records `localhost/poweros/base:latest` as its update source. A public registry or `pwr` repo config is needed later. |
@@ -189,6 +240,7 @@ that `bootc` is present and `podman` is absent.
 | Install in VM | QEMU + UEFI (OVMF), 25 GB qcow2 disk, 4 GB RAM, serial log: `Install finished` seen, QEMU exit 0 after reboot (passed) |
 | First boot | Tools run, `bootc` present, `podman` absent, Docker active: `pwr status`, `powerbox help`, `powercpu`, `bootc status`, `docker info` -> `server=29.10.2` (passed) |
 | Second boot | Clean shutdown, then boot again: `docker.service` starts (passed) |
+| ISO branding | `xorriso` shows volume ID `powerOS-0.1-Installer`, grub.cfg menu `Install powerOS 10`; QEMU UEFI install reports `Install finished`; installed `/usr/lib/os-release` has `NAME="powerOS"` (passed) |
 
 Test commands used:
 

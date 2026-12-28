@@ -33,6 +33,8 @@ Shell and build files stay as they are.
 - [x] First boot of the installed disk: Docker 29.10.2 active, `pwr status`, `powerbox`, `powercpu`, `bootc status` and `docker info` run; `podman` command is absent
 - [x] Clean second boot of the installed disk: `docker.service` starts again
 - [x] Live `bootc` and `docker` backends checked on the installed VM (the image has no `flatpak` or `snap`)
+- [x] ISO label `powerOS-0.1-Installer` (`installer/config.toml`), boot menu text `Install powerOS 10` and version `powerOS 0.1` (`base/os-release`); installed system reports `powerOS` in `/etc/os-release`; branded ISO installed in QEMU with UEFI and reached `Install finished`
+- [x] Secure Boot and disk encryption (LUKS) notes in `docs/installer.md`
 
 ## Remaining
 
@@ -41,3 +43,4 @@ Shell and build files stay as they are.
 - [ ] Check the `flatpak` and `snap` backends of `pwr` on a host that has them
 - [ ] Test the ISO on real hardware
 - [ ] Installer UI in Rust (no Bash logic)
+- [ ] Add LUKS disk encryption to the installer flow
