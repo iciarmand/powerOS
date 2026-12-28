@@ -32,12 +32,27 @@ jobs:
       - name: Build qcow2 VM image
         run: ./scripts/build-image.sh --skip-build --type qcow2
 
-      - name: Checksums
+      - name: Checksums and ISO parts
         run: |
-          rm -rf out/image-build-iso out/image-build-qcow2
+          rm -rf out/image-build-iso out/image-build-qcow2 out/release
+          mkdir -p out/release
           sha256sum out/poweros-install.iso out/poweros.qcow2 > out/SHA256SUMS
+          # GitHub release files must be smaller than 2 GiB.
+          split -b 1900M -d -a 2 out/poweros-install.iso out/release/poweros-install.iso.part-
+          cat > out/release/README.txt <<'EOF'
+          powerOS release files
+
+          poweros-install.iso is larger than the GitHub release file limit (2 GiB).
+          It is split into parts: poweros-install.iso.part-00, poweros-install.iso.part-01, ...
+          Join the parts, then check the checksums:
+
+              cat poweros-install.iso.part-* > poweros-install.iso
+              sha256sum -c SHA256SUMS
+
+          poweros.qcow2 is a ready-to-boot VM disk image.
+          EOF
           cat out/SHA256SUMS
-          ls -lh out/
+          ls -lh out/ out/release/
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
@@ -47,6 +62,7 @@ jobs:
             out/poweros-install.iso
             out/poweros.qcow2
             out/SHA256SUMS
+            out/release/*
           retention-days: 14
 
       - name: Publish GitHub release
@@ -57,4 +73,4 @@ jobs:
           tag="${GITHUB_REF_NAME}"
           gh release view "$tag" >/dev/null 2>&1 || \
             gh release create "$tag" --title "powerOS $tag" --generate-notes
-          gh release upload "$tag" out/poweros-install.iso out/poweros.qcow2 out/SHA256SUMS --clobber
+          gh release upload "$tag" out/release/* out/poweros.qcow2 out/SHA256SUMS --clobber

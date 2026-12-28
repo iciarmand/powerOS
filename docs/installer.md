@@ -143,7 +143,9 @@ that `bootc` is present and `podman` is absent.
 - [x] qcow2 VM image built with `bootc-image-builder --type qcow2`:
       1.4 GB, UEFI boot checked, `docker.service` active, `podman` absent
 - [x] CI release workflow (`.github/workflows/release.yml`) builds both
-      images and publishes them as release files (`v*` tags, manual run)
+      images and publishes them as release files (`v*` tags, manual run).
+      GitHub limits release files to 2 GiB, so the ISO is split into 1900 MiB
+      parts (`cat poweros-install.iso.part-* > poweros-install.iso`).
 - [x] Anaconda installer ISO built from `localhost/poweros/base:latest`:
       2.1 GB, ISO 9660 bootable, BIOS (eltorito) and UEFI (`BOOTX64.EFI`),
       kernel/initrd and an OCI image payload in `/container` (`out/poweros-install.iso`)
