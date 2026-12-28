@@ -1,0 +1,15 @@
+[package]
+name = "powercpu"
+version = "0.1.0"
+edition = "2021"
+description = "powerOS CPU architecture and feature report"
+license = "Apache-2.0"
+
+[[bin]]
+name = "powercpu"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true

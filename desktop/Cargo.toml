@@ -1,0 +1,15 @@
+[package]
+name = "power-desktop-session"
+version = "0.1.0"
+edition = "2021"
+description = "powerOS desktop session launcher"
+license = "Apache-2.0"
+
+[[bin]]
+name = "power-desktop-session"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true

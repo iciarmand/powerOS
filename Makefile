@@ -1,21 +1,12 @@
 # powerOS top-level build file.
-# Languages: Rust (pwr), C (powerbox), C++ (power-desktop), Assembly + C (powercpu).
-# Targets: all, base, ubuntu, desktop, cli, powerbox, powercpu, desktop-bin, vm, check, lint, clean
+# All user-space tools are written in Rust.
+# Targets: all, base, ubuntu, desktop, cli, powerbox, powercpu, desktop-bin, test, vm, check, lint, clean
 
 IMAGE_PREFIX ?= localhost/poweros
 DOCKER       ?= docker
-CC           ?= gcc
-CXX          ?= g++
 CARGO        ?= cargo
 
-UNAME_ARCH := $(shell uname -m)
-ifeq ($(UNAME_ARCH),aarch64)
-ASM_SRC := asm/cpu_aarch64.S
-else
-ASM_SRC := asm/cpu_x86_64.S
-endif
-
-.PHONY: all base ubuntu desktop cli cli-test powerbox powerbox-test powercpu desktop-bin vm check lint clean
+.PHONY: all base ubuntu desktop cli cli-test powerbox powerbox-test powercpu powercpu-test desktop-bin desktop-test test vm check lint clean
 
 all: cli powerbox powercpu desktop-bin
 
@@ -29,44 +20,52 @@ base:
 ubuntu:
 	$(DOCKER) build -f ubuntu/Containerfile -t $(IMAGE_PREFIX)/ubuntu:26.04 ubuntu
 
-# Layer 2: Ubuntu 26.04 GNOME 50 desktop container (C++ launcher built inside).
+# Layer 2: Ubuntu 26.04 GNOME 50 desktop container (Rust launcher built inside).
 desktop:
 	$(DOCKER) build -f desktop/Containerfile -t $(IMAGE_PREFIX)/desktop:latest desktop
 
-# Layer 3: pwr CLI (Rust).
-cli:
-	cd cli && $(CARGO) build --release
+# Build one Rust binary and copy it to build/<name>.
+define build-bin
+	cd $(1) && $(CARGO) build --release --locked
 	mkdir -p build
-	cp cli/target/release/pwr build/pwr
+	cp $(1)/target/release/$(2) build/$(2)
+endef
+
+# Layer 3: pwr CLI.
+cli:
+	$(call build-bin,cli,pwr)
 
 cli-test:
-	cd cli && $(CARGO) test
+	cd cli && $(CARGO) test --locked
 
-# powerbox (C) on Docker / nerdctl.
+# powerbox container tool on Docker / nerdctl.
 powerbox:
-	mkdir -p build
-	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -o build/powerbox powerbox/src/powerbox.c powerbox/src/names.c
+	$(call build-bin,powerbox,powerbox)
 
 powerbox-test:
-	mkdir -p build
-	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -Ipowerbox/src -o build/test_powerbox powerbox/tests/test_powerbox.c powerbox/src/names.c
-	./build/test_powerbox
+	cd powerbox && $(CARGO) test --locked
 
-# powercpu: Assembly CPU detection with a C front end.
+# powercpu CPU report.
 powercpu:
-	mkdir -p build
-	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -o build/powercpu asm/main.c $(ASM_SRC)
+	$(call build-bin,powercpu,powercpu)
 
-# Desktop session launcher (C++20), compiled for the host.
+powercpu-test:
+	cd powercpu && $(CARGO) test --locked
+
+# Desktop session launcher, compiled for the host.
 desktop-bin:
-	mkdir -p build
-	$(CXX) -std=c++20 -O2 -Wall -Wextra -Werror -o build/power-desktop-session desktop/src/session.cpp
+	$(call build-bin,desktop,power-desktop-session)
+
+desktop-test:
+	cd desktop && $(CARGO) test --locked
+
+test: cli-test powerbox-test powercpu-test desktop-test
 
 # Boot the base image in QEMU.
 vm: base
 	./vm/run-vm.sh
 
-check: cli-test cli powerbox powerbox-test powercpu desktop-bin
+check: test all
 	@echo "== powercpu =="
 	./build/powercpu
 	@echo "== desktop session help =="
@@ -80,4 +79,4 @@ lint:
 	@command -v shellcheck >/dev/null && shellcheck vm/run-vm.sh || echo "shellcheck not installed"
 
 clean:
-	rm -rf build out cli/target
+	rm -rf build out cli/target powerbox/target powercpu/target desktop/target

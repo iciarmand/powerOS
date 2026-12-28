@@ -11,20 +11,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Test pwr (Rust)
-        run: |
-          cd cli
-          cargo test --locked
-          cargo build --release --locked
+      - name: Test all Rust crates
+        run: make test
 
-      - name: Build C, C++ and Assembly tools
-        run: make powerbox powercpu desktop-bin
+      - name: Build all tools
+        run: make all
 
       - name: Smoke test
         run: |
-          ./cli/target/release/pwr --dry-run install firefox gcc kernel
-          ./cli/target/release/pwr --dry-run install --snap firefox
-          ./cli/target/release/pwr status
+          ./build/pwr --dry-run install firefox gcc kernel
+          ./build/pwr --dry-run install --snap firefox
+          ./build/pwr status
           ./build/powercpu
           ./build/powerbox help >/dev/null
           ./build/power-desktop-session --help >/dev/null
@@ -37,5 +34,5 @@ jobs:
       - name: Build Ubuntu 26.04 dev image
         run: docker build -f ubuntu/Containerfile -t localhost/poweros/ubuntu:26.04 ubuntu
 
-      - name: Build desktop image (C++ launcher stage)
+      - name: Build desktop image (Rust launcher stage)
         run: docker build --target build -f desktop/Containerfile -t poweros/desktop-build:latest desktop

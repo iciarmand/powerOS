@@ -102,13 +102,13 @@ powerOS standardizes on **Docker Engine** (default) with **containerd + `nerdctl
 | Component | Purpose | Language | Status |
 |---|---|---|---|
 | `pwr` CLI | Unified package/update interface | Rust | Started (routing core) |
-| `powerbox` | Distrobox-equivalent on Docker/containerd | C | Started |
-| `power-desktop` | Containerized GNOME 50 session | C++20 | Prototype |
-| `powercpu` | Host CPU architecture and feature report | Assembly + C | Started |
+| `powerbox` | Distrobox-equivalent on Docker/containerd | Rust | Started |
+| `power-desktop` | Containerized GNOME 50 session | Rust | Prototype |
+| `powercpu` | Host CPU architecture and feature report | Rust + Assembly | Started |
 | `power-base` | RHEL 10 bootc image definition | Containerfile | In progress |
 | `power-ubuntu` | Ubuntu 26.04 container images | Containerfile | In progress |
 
-All user-space tools use Assembly, C, C++ and Rust. Each image builds its tool from source.
+All user-space code is written in Rust, except the low-level CPU detection routines in Assembly (`asm/`). Each image builds its tools from source. See `TODO.md` for what remains.
 
 ### Repository layout
 
@@ -121,18 +121,24 @@ powerOS/
 │   └── Containerfile
 ├── desktop/               # power-desktop: GNOME 50 container session
 │   ├── Containerfile
-│   └── src/session.cpp    # C++20 session launcher
+│   ├── Cargo.toml
+│   └── src/main.rs        # Rust session launcher
 ├── cli/                   # pwr CLI (Rust)
 │   ├── Cargo.toml
 │   └── src/
-├── powerbox/              # powerbox (C)
-│   └── src/powerbox.c
-├── asm/                   # powercpu (Assembly + C)
+├── powerbox/              # powerbox container tool (Rust)
+│   ├── Cargo.toml
+│   └── src/
+├── powercpu/              # powercpu CPU report (Rust front end)
+│   ├── Cargo.toml
+│   ├── build.rs           # assembles the low-level file for the target
+│   └── src/
+├── asm/                   # low-level CPU detection (Assembly)
 │   ├── cpu_x86_64.S
-│   ├── cpu_aarch64.S
-│   └── main.c
+│   └── cpu_aarch64.S
 ├── vm/                    # QEMU boot script
 ├── docs/                  # architecture and roadmap
+├── TODO.md                # remaining work
 ├── Makefile
 └── .github/workflows/     # CI
 ```
@@ -148,7 +154,7 @@ powerOS/
 - x86_64 or aarch64 host with UEFI
 - 8 GB RAM minimum (16 GB recommended for containerized desktop)
 - GPU with Wayland-compatible drivers (for desktop session)
-- For local development: Docker, Rust (cargo and rustc), GCC and G++ (C and C++), GNU `as` (Assembly), and GNU Make
+- For local development: Docker, Rust (cargo and rustc), a C compiler with `ar` for the Assembly files, and GNU Make
 
 ### Build the base image
 
@@ -157,7 +163,7 @@ git clone https://github.com/iciarmand/powerOS.git
 cd powerOS
 make base          # builds CentOS Stream 10 bootc image with Docker/containerd
 make desktop       # builds Ubuntu 26.04 GNOME container
-make all           # builds pwr (Rust), powerbox (C), powercpu (Assembly) and power-desktop-session (C++)
+make all           # builds pwr, powerbox, powercpu and power-desktop-session (Rust, plus Assembly)
 make check         # runs cargo tests and builds and checks every native tool
 ```
 
@@ -190,7 +196,7 @@ make all
 ./build/pwr --dry-run install --snap firefox
 ./build/pwr host list
 ./build/pwr status
-./build/powercpu                 # CPU report from the Assembly routines
+./build/powercpu                 # CPU report (Rust front end + Assembly detection)
 ./build/power-desktop-session --help
 ./build/powerbox help
 ```

@@ -1,14 +1,13 @@
 # power-desktop: Layer 2 Ubuntu 26.04 GNOME 50 container session (prototype).
 # The session runs in a container with GPU passthrough and audio socket
-# forwarding from the host. The launcher is written in C++.
+# forwarding from the host. The launcher is written in Rust.
 
 # Build stage: compile the session launcher.
-FROM ubuntu:26.04 AS build
-ENV DEBIAN_FRONTEND=noninteractive
-RUN apt-get update && apt-get install -y --no-install-recommends g++ libc6-dev \
-    && rm -rf /var/lib/apt/lists/*
-COPY src/session.cpp /src/session.cpp
-RUN g++ -std=c++20 -O2 -Wall -Wextra -Werror -o /power-desktop-session /src/session.cpp
+FROM docker.io/library/rust:bookworm AS build
+WORKDIR /src
+COPY Cargo.toml Cargo.lock /src/
+COPY src /src/src
+RUN cargo build --release --locked
 
 # Runtime image.
 FROM ubuntu:26.04
@@ -27,7 +26,7 @@ RUN useradd -m -s /bin/bash power && \
     echo 'power ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/power && \
     chmod 0440 /etc/sudoers.d/power
 
-COPY --from=build /power-desktop-session /usr/local/bin/power-desktop-session
+COPY --from=build /src/target/release/power-desktop-session /usr/local/bin/power-desktop-session
 RUN chmod 0755 /usr/local/bin/power-desktop-session
 
 USER power

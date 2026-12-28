@@ -3,22 +3,22 @@
 # Built from CentOS Stream 10, the RHEL-compatible build source.
 # Podman is removed; Docker Engine is installed from Docker's RHEL repo.
 
-# Build stage: pwr CLI (Rust).
-FROM docker.io/library/rust:bookworm AS pwr-build
+# Build stage: pwr, powerbox (Rust) and powercpu (Rust front end + Assembly).
+FROM docker.io/library/rust:bookworm AS tools-build
 WORKDIR /src
-COPY cli/Cargo.toml cli/Cargo.lock /src/
-COPY cli/src /src/src
-RUN cargo build --release --locked && cp target/release/pwr /pwr
-
-# Build stage: powerbox (C) and powercpu (Assembly + C).
-FROM quay.io/centos-bootc/centos-bootc:stream10 AS tools-build
-RUN dnf -y install gcc && dnf clean all
-COPY powerbox/src /src/powerbox/src
+COPY cli/Cargo.toml cli/Cargo.lock /src/cli/
+COPY cli/src /src/cli/src
 COPY asm /src/asm
-RUN mkdir -p /out && \
-    gcc -std=c11 -O2 -Wall -Wextra -Werror -o /out/powerbox /src/powerbox/src/powerbox.c /src/powerbox/src/names.c && \
-    arch="$(uname -m)"; [ "$arch" = "aarch64" ] || arch="x86_64"; \
-    gcc -std=c11 -O2 -Wall -Wextra -Werror -o /out/powercpu /src/asm/main.c "/src/asm/cpu_${arch}.S"
+COPY powerbox/Cargo.toml powerbox/Cargo.lock /src/powerbox/
+COPY powerbox/src /src/powerbox/src
+COPY powercpu/Cargo.toml powercpu/Cargo.lock /src/powercpu/
+COPY powercpu/src /src/powercpu/src
+RUN cargo build --release --locked --manifest-path cli/Cargo.toml && \
+    cargo build --release --locked --manifest-path powerbox/Cargo.toml && \
+    cargo build --release --locked --manifest-path powercpu/Cargo.toml && \
+    mkdir -p /out && \
+    cp cli/target/release/pwr powerbox/target/release/powerbox \
+       powercpu/target/release/powercpu /out/
 
 # Final host image.
 FROM quay.io/centos-bootc/centos-bootc:stream10
@@ -45,8 +45,8 @@ RUN if [ -n "$HOST_PACKAGES" ]; then \
         dnf -y install $HOST_PACKAGES && dnf clean all; \
     fi
 
-# Install powerOS tools: pwr (Rust), powerbox (C), powercpu (Assembly + C).
-COPY --from=pwr-build /pwr /usr/bin/pwr
+# Install powerOS tools (Rust, with Assembly CPU detection in powercpu).
+COPY --from=tools-build /out/pwr /usr/bin/pwr
 COPY --from=tools-build /out/powerbox /usr/bin/powerbox
 COPY --from=tools-build /out/powercpu /usr/bin/powercpu
 RUN chmod 0755 /usr/bin/pwr /usr/bin/powerbox /usr/bin/powercpu
