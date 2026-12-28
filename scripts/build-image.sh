@@ -1,22 +1,24 @@
 #!/usr/bin/env bash
-# Build the powerOS installer ISO from the host image.
+# Build a powerOS install image from the host image.
 #
-# Usage: scripts/build-iso.sh [options]
+# Usage: scripts/build-image.sh [options]
 # Options:
+#   --type TYPE      iso (Anaconda installer) or qcow2 (VM disk) (default: iso)
 #   --image IMAGE    host image (default: localhost/poweros/base:latest)
-#   --output FILE    output ISO file (default: out/poweros-install.iso)
+#   --output FILE    output file (default: out/poweros-install.iso or out/poweros.qcow2)
 #   --skip-build     do not rebuild the host image first
 #   -h, --help       show this help
 # Environment:
-#   DOCKER, IMAGE, BUILDER_IMAGE, BUILDER_BASE, REGISTRY_IMAGE,
+#   DOCKER, TYPE, IMAGE, OUTPUT, BUILDER_IMAGE, BUILDER_BASE, REGISTRY_IMAGE,
 #   REGISTRY_PORT, REGISTRY_NAME, STORAGE_VOLUME
 #
 # How it works:
 #   1. Make the host image (make base) unless --skip-build is given.
 #   2. Start a local Docker registry on 127.0.0.1 and push the image to it.
-#   3. Copy the image into a containers-storage volume with skopeo.
-#   4. Run bootc-image-builder --type iso against that volume.
-#      The ISO contains an Anaconda installer for the host image.
+#   3. Build the image builder from installer/Containerfile.
+#   4. Copy the image into a containers-storage volume with skopeo.
+#   5. Run bootc-image-builder against that volume.
+#      iso: Anaconda installer ISO; qcow2: VM disk image.
 #
 # Needs: Docker (with privileged containers), network access and curl.
 # On Ubuntu with kernel.apparmor_restrict_unprivileged_userns=1, the script
@@ -26,8 +28,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 DOCKER="${DOCKER:-docker}"
+TYPE="${TYPE:-iso}"
 IMAGE="${IMAGE:-localhost/poweros/base:latest}"
-OUTPUT="${OUTPUT:-out/poweros-install.iso}"
+OUTPUT="${OUTPUT:-}"
 BUILDER_IMAGE="${BUILDER_IMAGE:-localhost/poweros/iso-builder:latest}"
 BUILDER_BASE="${BUILDER_BASE:-quay.io/centos-bootc/bootc-image-builder:latest}"
 REGISTRY_IMAGE="${REGISTRY_IMAGE:-registry:2}"
@@ -41,22 +44,27 @@ APPARMOR_SYSCTL="kernel.apparmor_restrict_unprivileged_userns"
 APPARMOR_RELAXED=0
 
 usage() {
-    sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 die() {
-    echo "build-iso: $*" >&2
+    echo "build-image: $*" >&2
     exit 1
 }
 
 usage_error() {
-    echo "build-iso: $*" >&2
-    echo "build-iso: try --help" >&2
+    echo "build-image: $*" >&2
+    echo "build-image: try --help" >&2
     exit 2
 }
 
 while [ "$#" -gt 0 ]; do
     case "$1" in
+        --type)
+            [ "$#" -ge 2 ] || usage_error "--type needs a value"
+            TYPE="$2"
+            shift 2
+            ;;
         --image)
             [ "$#" -ge 2 ] || usage_error "--image needs a value"
             IMAGE="$2"
@@ -81,7 +89,20 @@ while [ "$#" -gt 0 ]; do
     esac
 done
 
-[ -n "$OUTPUT" ] || usage_error "empty output path"
+case "$TYPE" in
+    iso)
+        [ -n "$OUTPUT" ] || OUTPUT="out/poweros-install.iso"
+        BUILDER_RESULT="bootiso/install.iso"
+        ;;
+    qcow2)
+        [ -n "$OUTPUT" ] || OUTPUT="out/poweros.qcow2"
+        BUILDER_RESULT="qcow2/disk.qcow2"
+        ;;
+    *)
+        usage_error "unknown type: $TYPE (use iso or qcow2)"
+        ;;
+esac
+
 command -v "$DOCKER" >/dev/null 2>&1 || die "Docker not found: $DOCKER"
 command -v curl >/dev/null 2>&1 || die "curl not found"
 
@@ -123,7 +144,7 @@ echo "== push image to local registry =="
 "$DOCKER" tag "$IMAGE" "${REGISTRY_HOST}/poweros/base:latest"
 "$DOCKER" push "${REGISTRY_HOST}/poweros/base:latest" >/dev/null
 
-echo "== build ISO builder image =="
+echo "== build image builder ==="
 "$DOCKER" build --build-arg "BUILDER_BASE=${BUILDER_BASE}" \
     -f installer/Containerfile -t "$BUILDER_IMAGE" . >/dev/null
 
@@ -136,8 +157,10 @@ echo "== copy image into containers-storage =="
     "docker://${REGISTRY_HOST}/poweros/base:latest" \
     "containers-storage:${STORAGE_REF}"
 
-work_dir="$(dirname "$OUTPUT")/iso-build"
-rm -rf "$work_dir"
+work_dir="$(dirname "$OUTPUT")/image-build-${TYPE}"
+if [ -e "$work_dir" ]; then
+    rm -rf "$work_dir" 2>/dev/null || $SUDO rm -rf "$work_dir"
+fi
 mkdir -p "$work_dir"
 
 # Ubuntu 24.04+ confines bubblewrap (used by osbuild stages) with AppArmor when
@@ -150,7 +173,7 @@ if [ -r "/proc/sys/$(echo "$APPARMOR_SYSCTL" | tr '.' '/')" ]; then
     fi
 fi
 
-echo "== build installer ISO (this takes some minutes) =="
+echo "== build ${TYPE} image (this takes some minutes) =="
 # --cgroupns=host and the host cgroup mount let the inner podman run inside
 # the builder container on a cgroup v2 host.
 "$DOCKER" run --rm --privileged --cgroupns=host --network host \
@@ -158,14 +181,16 @@ echo "== build installer ISO (this takes some minutes) =="
     -v "${STORAGE_VOLUME}:/var/lib/containers/storage" \
     -v "$(pwd)/${work_dir}:/output" \
     "$BUILDER_IMAGE" build \
-    --type iso \
+    --type "$TYPE" \
     --output /output \
     --log-level info \
     "$STORAGE_REF"
 
-iso="$work_dir/bootiso/install.iso"
-[ -f "$iso" ] || die "builder finished but $iso is missing"
+result="$work_dir/$BUILDER_RESULT"
+[ -f "$result" ] || die "builder finished but $result is missing"
 
 mkdir -p "$(dirname "$OUTPUT")"
-cp "$iso" "$OUTPUT"
-echo "build-iso: wrote $OUTPUT ($(du -h "$OUTPUT" | cut -f1))"
+cp "$result" "$OUTPUT"
+# The builder writes files as root; best-effort cleanup needs sudo for them.
+rm -rf "$work_dir" 2>/dev/null || $SUDO rm -rf "$work_dir" 2>/dev/null || true
+echo "build-image: wrote $OUTPUT ($(du -h "$OUTPUT" | cut -f1))"

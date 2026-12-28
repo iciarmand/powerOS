@@ -1,28 +1,33 @@
-# powerOS installer ISO
+# powerOS installer ISO and VM disk image
 
-This document describes how to make the powerOS installer ISO and how to
-use it. The ISO is a bootable installer. It contains the Layer 1 host image
-(`power-base`) plus the Anaconda installer. You can write it to a USB stick
-or boot it in a VM, then install powerOS on a disk.
+This document describes how to make the powerOS install images and how to
+use them. There are two image types, both built from the Layer 1 host image
+(`power-base`):
 
-## Build the ISO
+- `iso`: a bootable Anaconda installer. Write it to a USB stick or boot it
+  in a VM, then install powerOS on a disk.
+- `qcow2`: a VM disk image with powerOS already installed. Boot it directly
+  in QEMU or another hypervisor.
+
+## Build an image
 
 On a machine with Docker:
 
 ```bash
-make iso
+make iso                    # writes out/poweros-install.iso
+make qcow2                  # writes out/poweros.qcow2
 # or
-./scripts/build-iso.sh
+./scripts/build-image.sh --type iso
+./scripts/build-image.sh --type qcow2
 ```
 
-The result is `out/poweros-install.iso`.
-
-Options for `scripts/build-iso.sh`:
+Options for `scripts/build-image.sh`:
 
 | Option | Meaning |
 |---|---|
+| `--type TYPE` | `iso` (installer ISO) or `qcow2` (VM disk). Default: `iso` |
 | `--image IMG` | Host image. Default: `localhost/poweros/base:latest` |
-| `--output FILE` | ISO file. Default: `out/poweros-install.iso` |
+| `--output FILE` | Output file. Default: `out/poweros-install.iso` or `out/poweros.qcow2` |
 | `--skip-build` | Do not run `make base` first |
 | `--help` | Show the usage text |
 
@@ -36,19 +41,31 @@ The script does these steps:
 1. Builds the host image: `make base`.
 2. Starts a local Docker registry on `127.0.0.1` and pushes the host image
    to it.
-3. Builds the ISO builder image from `installer/Containerfile` (based on
+3. Builds the image builder from `installer/Containerfile` (based on
    `bootc-image-builder`).
 4. Copies the image into a `containers-storage` volume with `skopeo`.
    `skopeo` runs inside the builder container, so the host needs no Podman.
-5. Runs `bootc-image-builder --type iso` in a privileged container. This
-   writes `bootiso/install.iso` (Anaconda installer) from the image.
-6. Copies the ISO to `out/poweros-install.iso`.
+5. Runs `bootc-image-builder --type iso` (or `--type qcow2`) in a privileged
+   container. This writes `bootiso/install.iso` (Anaconda installer) or
+   `qcow2/disk.qcow2` (VM disk).
+6. Moves the result to the output file.
 
 Needs: Docker with privileged containers, network access, about 15 GB of
 free disk space, and `curl`.
 
 The build runs on a cgroup v2 host. The script passes `--cgroupns=host` and
 mounts `/sys/fs/cgroup` so the inner `podman` of the builder works.
+
+### Podman in the qcow2 build
+
+The host image removes the `podman` command, but the qcow2 build runs
+`bootc install to-filesystem` inside the target image's `/usr` (osbuild
+mounts the target `/usr` read-only in its sandbox). `bootc` needs `podman`
+for container image storage. `installer/Containerfile` patches
+osbuild's `buildroot.py` to copy the builder's `/usr/bin/podman`,
+`/usr/libexec/podman` and `libsubid.so.5` into the build tree before each
+stage starts. The installed system comes from the target container image,
+so it still has no `podman` command.
 
 ### Ubuntu and AppArmor
 
@@ -59,6 +76,7 @@ does not patch the host. Instead:
 
 - `installer/Containerfile` renames the builder's `bwrap` binary to
   `bwrap-poweros` and points osbuild at it, so the profile does not attach.
+  (The same file has the podman patch described above.)
 - If `kernel.apparmor_restrict_unprivileged_userns` is `1`, the script uses
   `sudo sysctl` to set it to `0` for the build and restores it on exit.
 
@@ -83,7 +101,17 @@ qemu-system-x86_64 -enable-kvm -m 4096 -cpu host \
     -boot order=d
 ```
 
-Then `make vm` boots the installed disk.
+Then `make vm` boots the installed disk (`out/poweros.qcow2`).
+
+### Boot the prebuilt VM image
+
+```bash
+make qcow2       # writes out/poweros.qcow2
+make vm          # boots out/poweros.qcow2 in QEMU
+```
+
+The qcow2 image has the host image installed and boots to a login prompt.
+The console shows the network address and the login prompt.
 
 ### Install
 
@@ -110,7 +138,12 @@ that `bootc` is present and `podman` is absent.
 ### Done
 
 - [x] `base/` installs `bootc` and keeps the `podman` command removed
-- [x] `scripts/build-iso.sh` builds `out/poweros-install.iso`
+- [x] `scripts/build-image.sh` builds `out/poweros-install.iso` and
+      `out/poweros.qcow2` (`make iso`, `make qcow2`)
+- [x] qcow2 VM image built with `bootc-image-builder --type qcow2`:
+      1.4 GB, UEFI boot checked, `docker.service` active, `podman` absent
+- [x] CI release workflow (`.github/workflows/release.yml`) builds both
+      images and publishes them as release files (`v*` tags, manual run)
 - [x] Anaconda installer ISO built from `localhost/poweros/base:latest`:
       2.1 GB, ISO 9660 bootable, BIOS (eltorito) and UEFI (`BOOTX64.EFI`),
       kernel/initrd and an OCI image payload in `/container` (`out/poweros-install.iso`)
@@ -124,8 +157,6 @@ that `bootc` is present and `podman` is absent.
 ### Remaining
 
 - [ ] Test on real hardware (x86_64 first, then aarch64)
-- [ ] Build the ISO in CI and publish it as a release file
-- [ ] Build a VM disk image (`qcow2`) from the same image
 - [ ] Give the ISO a powerOS label, boot menu text and version
 - [ ] Disk encryption (LUKS) and Secure Boot notes
 - [ ] Installer UI in Rust: call `bootc` directly, without Bash logic
@@ -145,9 +176,10 @@ that `bootc` is present and `podman` is absent.
 
 | Test | How |
 |---|---|
-| Script syntax | `bash -n scripts/build-iso.sh`, run by `make check` |
-| Usage errors | Unknown option: exit 2 |
+| Script syntax | `bash -n scripts/build-image.sh`, run by `make check` |
+| Usage errors | Unknown option or type: exit 2 |
 | ISO file | `out/poweros-install.iso` exists and has ISO 9660 boot data (checked) |
+| qcow2 file | `out/poweros.qcow2` exists, booted in QEMU with UEFI, Docker active, `podman` absent (checked) |
 | Install in VM | QEMU + UEFI (OVMF), 25 GB qcow2 disk, 4 GB RAM, serial log: `Install finished` seen, QEMU exit 0 after reboot (passed) |
 | First boot | Tools run, `bootc` present, `podman` absent, Docker active: `pwr status`, `powerbox help`, `powercpu`, `bootc status`, `docker info` -> `server=29.10.2` (passed) |
 | Second boot | Clean shutdown, then boot again: `docker.service` starts (passed) |

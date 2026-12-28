@@ -1,9 +1,19 @@
-# Builder image for the powerOS installer ISO (scripts/build-iso.sh).
+# Builder image for the powerOS install images (scripts/build-image.sh).
 #
-# Derived from bootc-image-builder. On Ubuntu 24.04+ hosts, the AppArmor
-# profile "unpriv_bwrap" attaches to /usr/bin/bwrap by path and blocks the
-# mounts that osbuild stages make inside the bwrap sandbox. A copy with
-# another name does not get that profile. osbuild is told to use the copy.
+# Derived from bootc-image-builder. It has two changes:
+#
+# 1. On Ubuntu 24.04+ hosts, the AppArmor profile "unpriv_bwrap" attaches to
+#    /usr/bin/bwrap by path and blocks the mounts that osbuild stages make
+#    inside the bwrap sandbox. A copy with another name does not get that
+#    profile. osbuild is told to use the copy.
+#
+# 2. The powerOS host image removes the podman command, but the qcow2 build
+#    runs "bootc install to-filesystem" inside the target image's /usr and it
+#    needs podman for container image storage operations. osbuild starts each
+#    stage in a sandbox that mounts the target image's /usr read-only. The
+#    patch copies the builder's podman into that build tree (/usr/bin/podman
+#    and /usr/libexec/podman) before the sandbox starts. The installed system
+#    comes from the target container image, so it still has no podman command.
 ARG BUILDER_BASE=quay.io/centos-bootc/bootc-image-builder:latest
 FROM ${BUILDER_BASE}
 
@@ -12,3 +22,25 @@ RUN mv /usr/bin/bwrap /usr/bin/bwrap-poweros && \
         /usr/lib/python3.12/site-packages/osbuild/buildroot.py && \
     grep -q '"bwrap-poweros"' \
         /usr/lib/python3.12/site-packages/osbuild/buildroot.py
+
+RUN python3 - <<'PY'
+path = "/usr/lib/python3.12/site-packages/osbuild/buildroot.py"
+with open(path) as f:
+    src = f.read()
+old = '                mounts += ["--ro-bind", source, os.path.join("/", p)]\n'
+new = (
+    '                if p == "usr":\n'
+    '                    for extra in ("/usr/bin/podman", "/usr/libexec/podman", "/usr/lib64/libsubid.so.5", "/usr/lib64/libsubid.so.5.0.0"):\n'
+    '                        dst = os.path.join(self._rootdir, extra.lstrip("/"))\n'
+    '                        if os.path.exists(extra) and os.path.isdir(os.path.dirname(dst)) and not os.path.exists(dst):\n'
+    '                            subprocess.check_call(["cp", "-a", extra, dst])\n'
+    + old
+)
+if src.count(old) != 1:
+    raise SystemExit("buildroot.py: mount line not found")
+with open(path, "w") as f:
+    f.write(src.replace(old, new))
+PY
+
+RUN python3 -m py_compile /usr/lib/python3.12/site-packages/osbuild/buildroot.py && \
+    grep -q '/usr/bin/podman' /usr/lib/python3.12/site-packages/osbuild/buildroot.py

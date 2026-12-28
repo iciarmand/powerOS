@@ -1,0 +1,60 @@
+name: Release images
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /opt/az \
+            /usr/share/swift
+          sudo docker image prune -af
+          df -h /
+
+      - name: Build host image
+        run: make base
+
+      - name: Build installer ISO
+        run: ./scripts/build-image.sh --skip-build --type iso
+
+      - name: Build qcow2 VM image
+        run: ./scripts/build-image.sh --skip-build --type qcow2
+
+      - name: Checksums
+        run: |
+          rm -rf out/image-build-iso out/image-build-qcow2
+          sha256sum out/poweros-install.iso out/poweros.qcow2 > out/SHA256SUMS
+          cat out/SHA256SUMS
+          ls -lh out/
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: poweros-images
+          path: |
+            out/poweros-install.iso
+            out/poweros.qcow2
+            out/SHA256SUMS
+          retention-days: 14
+
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          gh release view "$tag" >/dev/null 2>&1 || \
+            gh release create "$tag" --title "powerOS $tag" --generate-notes
+          gh release upload "$tag" out/poweros-install.iso out/poweros.qcow2 out/SHA256SUMS --clobber

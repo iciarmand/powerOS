@@ -1,6 +1,6 @@
 # powerOS top-level build file.
 # All user-space tools are written in Rust.
-# Targets: all, base, ubuntu, desktop, cli, powerbox, powercpu, desktop-bin, test, iso, images-check, vm, check, lint, clean
+# Targets: all, base, ubuntu, desktop, cli, powerbox, powercpu, desktop-bin, test, iso, qcow2, images-check, vm, check, lint, clean
 
 IMAGE_PREFIX ?= localhost/poweros
 DOCKER       ?= docker
@@ -9,7 +9,7 @@ AARCH64_CC   ?= aarch64-linux-gnu-gcc
 AARCH64_AR   ?= aarch64-linux-gnu-ar
 QEMU_AARCH64 ?= qemu-aarch64
 
-.PHONY: all base ubuntu desktop cli cli-test powerbox powerbox-test powercpu powercpu-test desktop-bin desktop-test test cross-aarch64 iso images-check vm check lint clean
+.PHONY: all base ubuntu desktop cli cli-test powerbox powerbox-test powercpu powercpu-test desktop-bin desktop-test test cross-aarch64 iso qcow2 images-check vm check lint clean
 
 all: cli powerbox powercpu desktop-bin
 
@@ -84,7 +84,11 @@ cross-aarch64:
 
 # Build the installer ISO (output: out/poweros-install.iso).
 iso:
-	./scripts/build-iso.sh
+	./scripts/build-image.sh --type iso
+
+# Build the VM disk image (output: out/poweros.qcow2).
+qcow2:
+	./scripts/build-image.sh --type qcow2
 
 # Build all images and check the tools inside them (used by CI).
 images-check:
@@ -103,7 +107,7 @@ check: test all
 	./build/powerbox help >/dev/null && echo "ok powerbox help"
 	@echo "== shell syntax =="
 	bash -n vm/run-vm.sh && echo "ok vm/run-vm.sh"
-	bash -n scripts/build-iso.sh && echo "ok scripts/build-iso.sh"
+	bash -n scripts/build-image.sh && echo "ok scripts/build-image.sh"
 	bash -n scripts/check-images.sh && echo "ok scripts/check-images.sh"
 
 lint:

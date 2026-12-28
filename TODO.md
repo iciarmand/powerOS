@@ -24,9 +24,10 @@ Shell and build files stay as they are.
 - [x] First CI image job run on GitHub: run `52375015891` passed
 
 - [x] Host image includes `bootc` (needed by the installer and by `bootc upgrade`); `podman` command stays removed
-- [x] Installer plan in `docs/installer.md` and ISO build script `scripts/build-iso.sh` (`make iso`, `out/poweros-install.iso`)
+- [x] Installer plan in `docs/installer.md` and image build script `scripts/build-image.sh` (`make iso`, `make qcow2`)
 - [x] Installer ISO built from `localhost/poweros/base:latest` with `bootc-image-builder` in Docker: `out/poweros-install.iso`, 2.1 GB, ISO 9660 bootable (BIOS + UEFI), Anaconda + OCI payload in `/container`
-- [x] ISO builder image `installer/Containerfile` (renamed `bwrap` for Ubuntu AppArmor); script relaxes `kernel.apparmor_restrict_unprivileged_userns` during the build and restores it
+- [x] Image builder `installer/Containerfile` (renamed `bwrap` for Ubuntu AppArmor; copies builder podman into the build tree for qcow2); script relaxes `kernel.apparmor_restrict_unprivileged_userns` during the build and restores it
+- [x] qcow2 VM image built with `bootc-image-builder --type qcow2` (`out/poweros.qcow2`, 1.4 GB); booted with UEFI: Docker active, `pwr`, `powerbox`, `powercpu`, `bootc` present, `podman` absent
 - [x] Booted the ISO in QEMU with UEFI (OVMF): Anaconda installed the host image to a qcow2 disk and reported `Install finished`
 - [x] First boot of the installed disk: Docker 29.10.2 active, `pwr status`, `powerbox`, `powercpu`, `bootc status` and `docker info` run; `podman` command is absent
 - [x] Clean second boot of the installed disk: `docker.service` starts again
@@ -38,5 +39,5 @@ Shell and build files stay as they are.
 - [ ] Test GPU and audio forwarding on real hardware
 - [ ] Check the `flatpak` and `snap` backends of `pwr` on a host that has them
 - [ ] Test the ISO on real hardware
-- [ ] Build the ISO and a `qcow2` VM image in CI and publish them as release files
+- [ ] Confirm the CI release run for `.github/workflows/release.yml` (manual run or `v*` tag) and the release files it publishes
 - [ ] Installer UI in Rust (no Bash logic)

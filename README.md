@@ -107,7 +107,7 @@ powerOS standardizes on **Docker Engine** (default) with **containerd + `nerdctl
 | `powercpu` | Host CPU architecture and feature report | Rust + Assembly | Started |
 | `power-base` | RHEL 10 bootc image definition | Containerfile | In progress |
 | `power-ubuntu` | Ubuntu 26.04 container images | Containerfile | In progress |
-| `power-installer` | Installer ISO built from `power-base` with `bootc-image-builder` | `scripts/build-iso.sh` | Started |
+| `power-installer` | Installer ISO and VM disk image built from `power-base` with `bootc-image-builder` | `scripts/build-image.sh` | Started |
 
 All user-space code is written in Rust, except the low-level CPU detection routines in Assembly (`asm/`). Each image builds its tools from source. See `TODO.md` for what remains.
 
@@ -139,7 +139,7 @@ powerOS/
 │   └── cpu_aarch64.S
 ├── installer/             # ISO builder Containerfile (from bootc-image-builder)
 ├── vm/                    # QEMU boot script
-├── scripts/               # image checks and ISO build script
+├── scripts/               # image checks and install image build script
 ├── docs/                  # architecture, roadmap and installer plan
 ├── TODO.md                # remaining work
 ├── Makefile
@@ -171,6 +171,7 @@ make check         # runs cargo tests and builds and checks every native tool
 make cross-aarch64 # cross-builds and runs powercpu for aarch64 (aarch64 gcc + qemu-user)
 make images-check  # builds all images and checks the tools inside them
 make iso           # builds out/poweros-install.iso (installer ISO, needs Docker)
+make qcow2         # builds out/poweros.qcow2 (VM disk image, needs Docker)
 ```
 
 ### Install to a VM (QEMU)
@@ -191,6 +192,16 @@ sudo dd if=out/poweros-install.iso of=/dev/sdX bs=4M status=progress oflag=sync
 The Anaconda installer on the ISO deploys the `power-base` host image to the
 chosen disk. You can also boot the ISO in QEMU. See `docs/installer.md` for
 details, tests and remaining work.
+
+### Boot the VM disk image
+
+```bash
+make qcow2                                 # writes out/poweros.qcow2
+make vm                                    # boots out/poweros.qcow2 in QEMU
+```
+
+The release workflow (`.github/workflows/release.yml`) builds the ISO and the
+qcow2 image and publishes them as GitHub release files on `v*` tags.
 
 ### First boot
 
