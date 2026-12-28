@@ -17,7 +17,8 @@
 - [x] `desktop/` GNOME 50 container prototype
 - [ ] CI image builds on pull requests
 - [ ] GPU and audio forwarding test on real hardware
-- [ ] `pwr upgrade` for host image + containers + flatpaks
+- [x] `pwr upgrade` for host image + flatpaks + snaps + container images
+- [x] C unit test for `powerbox` container names
 - [x] `pwr install --host` records host packages; `make base` bakes them into the image
 - [x] `pwr host list|add|remove` and end-to-end CLI tests
 - [ ] Bare-metal installer and VM image release

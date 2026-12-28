@@ -17,6 +17,8 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include "powerbox.h"
+
 #define DEFAULT_IMAGE "localhost/poweros/ubuntu:26.04"
 #define PREFIX "powerbox-"
 #define MAX_ARGS 64
@@ -79,15 +81,9 @@ static int run_cmd(char *const argv[], int quiet) {
 
 /* Build the container name for an image: powerbox-localhost-poweros-ubuntu-26-04. */
 static int container_name(const char *image, char *out, size_t out_size) {
-    int written = snprintf(out, out_size, PREFIX "%s", image);
-    if (written < 0 || (size_t)written >= out_size) {
+    if (powerbox_container_name(image, out, out_size) != 0) {
         fprintf(stderr, "powerbox: image name is too long\n");
         return -1;
-    }
-    for (char *p = out + strlen(PREFIX); *p != '\0'; p++) {
-        if (*p == '/' || *p == ':' || *p == '.') {
-            *p = '-';
-        }
     }
     return 0;
 }

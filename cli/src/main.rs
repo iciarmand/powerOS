@@ -14,7 +14,7 @@ pwr: powerOS unified package and update interface
 
 Usage:
   pwr install [--host|--ubuntu|--dev|--flatpak|--snap] <package>...
-  pwr upgrade [--containers]
+  pwr upgrade [--no-containers]
   pwr host list | add <package> | remove <package>
   pwr search <term>
   pwr status
@@ -78,19 +78,31 @@ fn cmd_install(packages: &[String], override_backend: Option<&str>, dry_run: boo
     0
 }
 
-fn cmd_upgrade(dry_run: bool, containers: bool) -> i32 {
-    let mut steps: Vec<(&str, Vec<String>)> = vec![
+fn upgrade_steps(containers: bool) -> Vec<(&'static str, Vec<String>)> {
+    let mut steps: Vec<(&'static str, Vec<String>)> = vec![
         ("host image", vec!["bootc".into(), "upgrade".into()]),
         ("flatpaks", vec!["flatpak".into(), "update".into(), "-y".into()]),
+        ("snaps", vec!["snap".into(), "refresh".into()]),
     ];
     if containers {
         steps.push((
-            "containers",
+            "ubuntu container",
             vec!["docker".into(), "pull".into(), backends::UBUNTU_IMAGE.into()],
         ));
+        steps.push((
+            "desktop container",
+            vec!["docker".into(), "pull".into(), backends::DESKTOP_IMAGE.into()],
+        ));
     }
+    steps
+}
 
-    for (label, argv) in steps {
+fn cmd_upgrade(dry_run: bool, containers: bool) -> i32 {
+    for (label, argv) in upgrade_steps(containers) {
+        if !dry_run && backends::which(&argv[0]).is_none() {
+            println!("pwr: skip {label}: {} not found", argv[0]);
+            continue;
+        }
         println!("pwr: upgrade {label}");
         let code = backends::run(&argv, dry_run);
         if code != 0 && !dry_run {
@@ -258,10 +270,10 @@ fn run_cli(args: &[String], dry_run: bool) -> i32 {
         }
         Some("status") => cmd_status(),
         Some("upgrade") => {
-            let mut containers = false;
+            let mut containers = true;
             for a in &args[1..] {
                 match a.as_str() {
-                    "--containers" => containers = true,
+                    "--no-containers" => containers = false,
                     other => {
                         eprintln!("pwr: unknown option for upgrade: {other}");
                         return 2;
@@ -327,4 +339,33 @@ fn main() {
         .collect();
 
     std::process::exit(run_cli(&args, dry_run));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn upgrade_steps_cover_host_flatpak_and_snap() {
+        let labels: Vec<&str> = upgrade_steps(false).iter().map(|(l, _)| *l).collect();
+        assert_eq!(labels, vec!["host image", "flatpaks", "snaps"]);
+    }
+
+    #[test]
+    fn upgrade_steps_add_both_container_images() {
+        let steps = upgrade_steps(true);
+        let labels: Vec<&str> = steps.iter().map(|(l, _)| *l).collect();
+        assert!(labels.contains(&"ubuntu container"));
+        assert!(labels.contains(&"desktop container"));
+        assert!(steps.iter().any(|(_, a)| a == &vec![
+            "docker".to_string(),
+            "pull".to_string(),
+            backends::UBUNTU_IMAGE.to_string()
+        ]));
+        assert!(steps.iter().any(|(_, a)| a == &vec![
+            "docker".to_string(),
+            "pull".to_string(),
+            backends::DESKTOP_IMAGE.to_string()
+        ]));
+    }
 }

@@ -67,7 +67,7 @@ Running both on one rootfs causes file-ownership conflicts, uncrossable dependen
 ```
 pwr install <pkg>          # routes automatically
 pwr host list              # shows host packages queued for the next image build
-pwr upgrade                # updates host image + containers + flatpaks
+pwr upgrade                # updates host image + containers + flatpaks + snaps
 pwr search <term>          # queries all backends
 pwr status                 # shows host image version, container health
 ```

@@ -15,7 +15,7 @@ else
 ASM_SRC := asm/cpu_x86_64.S
 endif
 
-.PHONY: all base ubuntu desktop cli cli-test powerbox powercpu desktop-bin vm check lint clean
+.PHONY: all base ubuntu desktop cli cli-test powerbox powerbox-test powercpu desktop-bin vm check lint clean
 
 all: cli powerbox powercpu desktop-bin
 
@@ -45,7 +45,12 @@ cli-test:
 # powerbox (C) on Docker / nerdctl.
 powerbox:
 	mkdir -p build
-	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -o build/powerbox powerbox/src/powerbox.c
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -o build/powerbox powerbox/src/powerbox.c powerbox/src/names.c
+
+powerbox-test:
+	mkdir -p build
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -Ipowerbox/src -o build/test_powerbox powerbox/tests/test_powerbox.c powerbox/src/names.c
+	./build/test_powerbox
 
 # powercpu: Assembly CPU detection with a C front end.
 powercpu:
@@ -61,7 +66,7 @@ desktop-bin:
 vm: base
 	./vm/run-vm.sh
 
-check: cli-test cli powerbox powercpu desktop-bin
+check: cli-test cli powerbox powerbox-test powercpu desktop-bin
 	@echo "== powercpu =="
 	./build/powercpu
 	@echo "== desktop session help =="

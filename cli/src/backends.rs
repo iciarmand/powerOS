@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use std::process::Command;
 
 pub const UBUNTU_IMAGE: &str = "localhost/poweros/ubuntu:26.04";
+pub const DESKTOP_IMAGE: &str = "localhost/poweros/desktop:latest";
 
 /// Find an executable program on PATH.
 pub fn which(program: &str) -> Option<PathBuf> {

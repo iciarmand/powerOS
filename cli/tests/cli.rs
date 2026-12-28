@@ -134,6 +134,30 @@ fn host_packages_round_trip() {
 }
 
 #[test]
+fn dry_run_upgrade_plan() {
+    let out = pwr().args(["--dry-run", "upgrade"]).output().unwrap();
+    assert!(out.status.success());
+    let text = stdout(&out);
+    assert!(text.contains("[dry-run] bootc upgrade"));
+    assert!(text.contains("[dry-run] flatpak update -y"));
+    assert!(text.contains("[dry-run] snap refresh"));
+    assert!(text.contains("[dry-run] docker pull localhost/poweros/ubuntu:26.04"));
+    assert!(text.contains("[dry-run] docker pull localhost/poweros/desktop:latest"));
+}
+
+#[test]
+fn dry_run_upgrade_without_containers() {
+    let out = pwr()
+        .args(["--dry-run", "upgrade", "--no-containers"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let text = stdout(&out);
+    assert!(text.contains("[dry-run] snap refresh"));
+    assert!(!text.contains("docker pull"));
+}
+
+#[test]
 fn host_add_rejects_bad_name() {
     let dir = temp_state("bad-name");
     let out = pwr()
