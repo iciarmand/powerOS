@@ -1,13 +1,23 @@
 # powerOS top-level build file.
-# Targets: base, ubuntu, desktop, cli, vm, check, lint, clean
+# Languages: Rust (pwr), C (powerbox), C++ (power-desktop), Assembly + C (powercpu).
+# Targets: all, base, ubuntu, desktop, cli, powerbox, powercpu, desktop-bin, vm, check, lint, clean
 
 IMAGE_PREFIX ?= localhost/poweros
 DOCKER       ?= docker
-PYTHON       ?= python3
+CC           ?= gcc
+CXX          ?= g++
+CARGO        ?= cargo
 
-.PHONY: all base ubuntu desktop cli cli-test vm check lint clean
+UNAME_ARCH := $(shell uname -m)
+ifeq ($(UNAME_ARCH),aarch64)
+ASM_SRC := asm/cpu_aarch64.S
+else
+ASM_SRC := asm/cpu_x86_64.S
+endif
 
-all: base ubuntu desktop cli
+.PHONY: all base ubuntu desktop cli cli-test powerbox powercpu desktop-bin vm check lint clean
+
+all: cli powerbox powercpu desktop-bin
 
 # Layer 1: CentOS Stream 10 / RHEL-compatible bootc base with Docker + containerd.
 base:
@@ -17,34 +27,50 @@ base:
 ubuntu:
 	$(DOCKER) build -f ubuntu/Containerfile -t $(IMAGE_PREFIX)/ubuntu:26.04 ubuntu
 
-# Layer 2: Ubuntu 26.04 GNOME 50 desktop container.
+# Layer 2: Ubuntu 26.04 GNOME 50 desktop container (C++ launcher built inside).
 desktop:
 	$(DOCKER) build -f desktop/Containerfile -t $(IMAGE_PREFIX)/desktop:latest desktop
 
-# Layer 3: pwr CLI (Python, no build step needed). Place it in build/.
+# Layer 3: pwr CLI (Rust).
 cli:
+	cd cli && $(CARGO) build --release
 	mkdir -p build
-	cp -r cli build/cli
-	chmod 0755 build/cli/pwr
-	ln -sf cli/pwr build/pwr
+	cp cli/target/release/pwr build/pwr
 
 cli-test:
-	cd cli && $(PYTHON) -m unittest discover -s tests -v
+	cd cli && $(CARGO) test
+
+# powerbox (C) on Docker / nerdctl.
+powerbox:
+	mkdir -p build
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -o build/powerbox powerbox/src/powerbox.c
+
+# powercpu: Assembly CPU detection with a C front end.
+powercpu:
+	mkdir -p build
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -o build/powercpu asm/main.c $(ASM_SRC)
+
+# Desktop session launcher (C++20), compiled for the host.
+desktop-bin:
+	mkdir -p build
+	$(CXX) -std=c++20 -O2 -Wall -Wextra -Werror -o build/power-desktop-session desktop/src/session.cpp
 
 # Boot the base image in QEMU.
 vm: base
 	./vm/run-vm.sh
 
-check: cli-test
-	@echo "== python compile =="
-	$(PYTHON) -m compileall -q cli/poweros cli/tests
+check: cli-test powerbox powercpu desktop-bin
+	@echo "== powercpu =="
+	./build/powercpu
+	@echo "== desktop session help =="
+	./build/power-desktop-session --help
+	@echo "== powerbox help =="
+	./build/powerbox help >/dev/null && echo "ok powerbox help"
 	@echo "== shell syntax =="
-	@for f in powerbox/powerbox desktop/run-session.sh vm/run-vm.sh; do \
-		bash -n "$$f" && echo "ok $$f"; \
-	done
+	bash -n vm/run-vm.sh && echo "ok vm/run-vm.sh"
 
 lint:
-	@command -v shellcheck >/dev/null && shellcheck powerbox/powerbox vm/run-vm.sh || echo "shellcheck not installed"
+	@command -v shellcheck >/dev/null && shellcheck vm/run-vm.sh || echo "shellcheck not installed"
 
 clean:
-	rm -rf build out
+	rm -rf build out cli/target

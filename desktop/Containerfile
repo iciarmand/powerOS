@@ -1,6 +1,16 @@
 # power-desktop: Layer 2 Ubuntu 26.04 GNOME 50 container session (prototype).
-# The host compositor is not used. The session runs in a container with GPU
-# passthrough and audio socket forwarding from the host.
+# The session runs in a container with GPU passthrough and audio socket
+# forwarding from the host. The launcher is written in C++.
+
+# Build stage: compile the session launcher.
+FROM ubuntu:26.04 AS build
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends g++ libc6-dev \
+    && rm -rf /var/lib/apt/lists/*
+COPY src/session.cpp /src/session.cpp
+RUN g++ -std=c++20 -O2 -Wall -Wextra -Werror -o /power-desktop-session /src/session.cpp
+
+# Runtime image.
 FROM ubuntu:26.04
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -17,7 +27,7 @@ RUN useradd -m -s /bin/bash power && \
     echo 'power ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/power && \
     chmod 0440 /etc/sudoers.d/power
 
-COPY run-session.sh /usr/local/bin/power-desktop-session
+COPY --from=build /power-desktop-session /usr/local/bin/power-desktop-session
 RUN chmod 0755 /usr/local/bin/power-desktop-session
 
 USER power

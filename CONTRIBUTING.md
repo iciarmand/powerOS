@@ -14,6 +14,8 @@ Thanks for your interest. powerOS is experimental. Small, focused changes are be
 - The host rootfs stays immutable. Do not add APT or DNF on the host.
 - Use Docker or containerd. Do not use Podman.
 - Keep `pwr` as the user-facing command.
+- Use Assembly, C, C++ and Rust only. Each component keeps its current language:
+  `pwr` in Rust, `powerbox` in C, `power-desktop` in C++, `powercpu` in Assembly and C.
 - Build scripts and tooling use the Apache-2.0 license.
 
 ## Workflow

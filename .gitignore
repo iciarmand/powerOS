@@ -5,13 +5,13 @@
 *.qcow2
 *.iso
 
-# Python
-__pycache__/
-*.pyc
+# Rust
+/cli/target/
 
-# Build artifacts
-/cli/bin/
-*.test
+# C / C++
+*.o
+*.a
+*.so
 *.out
 
 # Editor / OS

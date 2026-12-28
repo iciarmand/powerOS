@@ -1,7 +1,26 @@
 # power-base: Layer 1 immutable host image.
-# Built from CentOS Stream 10, the RHEL-compatible build source.
 # Build context is the repository root: make base
+# Built from CentOS Stream 10, the RHEL-compatible build source.
 # Podman is removed; Docker Engine is installed from Docker's RHEL repo.
+
+# Build stage: pwr CLI (Rust).
+FROM docker.io/library/rust:bookworm AS pwr-build
+WORKDIR /src
+COPY cli/Cargo.toml cli/Cargo.lock /src/
+COPY cli/src /src/src
+RUN cargo build --release --locked && cp target/release/pwr /pwr
+
+# Build stage: powerbox (C) and powercpu (Assembly + C).
+FROM quay.io/centos-bootc/centos-bootc:stream10 AS tools-build
+RUN dnf -y install gcc && dnf clean all
+COPY powerbox/src /src/powerbox/src
+COPY asm /src/asm
+RUN mkdir -p /out && \
+    gcc -std=c11 -O2 -Wall -Wextra -Werror -o /out/powerbox /src/powerbox/src/powerbox.c && \
+    arch="$(uname -m)"; [ "$arch" = "aarch64" ] || arch="x86_64"; \
+    gcc -std=c11 -O2 -Wall -Wextra -Werror -o /out/powercpu /src/asm/main.c "/src/asm/cpu_${arch}.S"
+
+# Final host image.
 FROM quay.io/centos-bootc/centos-bootc:stream10
 
 # Remove Podman and its helpers from the base.
@@ -20,12 +39,11 @@ COPY base/packages.txt /tmp/packages.txt
 RUN dnf -y install $(grep -vE '^\s*(#|$)' /tmp/packages.txt) && \
     rm -f /tmp/packages.txt && dnf clean all
 
-# powerOS tools: pwr CLI and powerbox.
-COPY cli/ /opt/poweros/cli/
-COPY powerbox/powerbox /usr/bin/powerbox
-COPY desktop/run-session.sh /usr/libexec/poweros/run-session.sh
-RUN chmod 0755 /usr/bin/powerbox /usr/libexec/poweros/run-session.sh && \
-    ln -sf /opt/poweros/cli/pwr /usr/bin/pwr
+# Install powerOS tools: pwr (Rust), powerbox (C), powercpu (Assembly + C).
+COPY --from=pwr-build /pwr /usr/bin/pwr
+COPY --from=tools-build /out/powerbox /usr/bin/powerbox
+COPY --from=tools-build /out/powercpu /usr/bin/powercpu
+RUN chmod 0755 /usr/bin/pwr /usr/bin/powerbox /usr/bin/powercpu
 
 # Enforce SELinux and keep the rootfs immutable.
 RUN systemctl enable docker.service && \

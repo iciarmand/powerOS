@@ -8,6 +8,21 @@ powerOS has three layers. Each layer has one owner and one package model.
 | 2. Experience | Ubuntu 26.04 containers | APT, Snap, Flatpak | `ubuntu/`, `desktop/` |
 | 3. Interface | `pwr` CLI and `powerbox` | Routes to the right backend | `cli/`, `powerbox/` |
 
+## Languages
+
+powerOS uses Assembly, C, C++ and Rust.
+
+| Component | Language | Source | Build |
+|---|---|---|---|
+| `pwr` CLI | Rust | `cli/src/` | `cargo build --release` |
+| `powerbox` | C | `powerbox/src/powerbox.c` | `make powerbox` |
+| `power-desktop` launcher | C++20 | `desktop/src/session.cpp` | `make desktop-bin` |
+| `powercpu` CPU report | Assembly + C | `asm/` | `make powercpu` |
+
+`powercpu` prints the CPU architecture and features. The x86_64 file uses
+`cpuid`. The aarch64 file reads `ID_AA64PFR0_EL1` and `ID_AA64ISAR0_EL1`.
+The image build picks the Assembly file for the host architecture.
+
 ## Why two package models do not mix
 
 The host uses `/var/lib/rpm` and DNF repos. Containers use `/var/lib/dpkg`

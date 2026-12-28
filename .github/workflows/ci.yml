@@ -6,27 +6,25 @@ on:
   pull_request:
 
 jobs:
-  cli:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Test pwr
-        run: python3 -m unittest discover -s cli/tests -v
-      - name: Smoke test pwr
-        run: |
-          python3 cli/pwr --help >/dev/null
-          python3 cli/pwr install --dry-run firefox gcc
-          python3 cli/pwr --dry-run install --snap firefox
 
-  scripts:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Check shell syntax
+      - name: Test pwr (Rust)
         run: |
-          bash -n powerbox/powerbox
-          bash -n desktop/run-session.sh
-          bash -n vm/run-vm.sh
+          cd cli
+          cargo test --locked
+          cargo build --release --locked
+
+      - name: Build C, C++ and Assembly tools
+        run: make powerbox powercpu desktop-bin
+
+      - name: Smoke test
+        run: |
+          ./cli/target/release/pwr --dry-run install firefox gcc kernel
+          ./cli/target/release/pwr --dry-run install --snap firefox
+          ./cli/target/release/pwr status
+          ./build/powercpu
+          ./build/powerbox help >/dev/null
+          ./build/power-desktop-session --help >/dev/null

@@ -9,7 +9,8 @@
 ## Now
 
 - [x] Project scaffold and build targets
-- [x] `powerbox` initial implementation on Docker/containerd
+- [x] Tools in Assembly, C, C++ and Rust: `pwr` (Rust), `powerbox` (C), `power-desktop` (C++), `powercpu` (Assembly + C)
+- [x] `powerbox` implementation on Docker/containerd
 - [x] `pwr` CLI routing core with dry-run and backend detection
 - [x] `base/` Containerfile (CentOS Stream 10, Docker Engine, Podman removed)
 - [x] `ubuntu/` dev toolchain container
