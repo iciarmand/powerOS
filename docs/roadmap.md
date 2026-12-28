@@ -28,5 +28,4 @@
 - [x] Installer plan in `docs/installer.md` and image build script `scripts/build-image.sh` (`make iso`, `make qcow2`)
 - [x] Installer ISO built from `localhost/poweros/base:latest` (`out/poweros-install.iso`, 2.1 GB, bootable BIOS + UEFI)
 - [x] Boot the ISO in QEMU, complete an install and check the first boot (UEFI/OVMF, qcow2 disk, first boot checks passed)
-- [x] CI release workflow `.github/workflows/release.yml` builds the ISO and the qcow2 image and publishes them as release files
-- [ ] Confirm the CI release run (manual run or `v*` tag) and its release files
+- [x] CI release workflow `.github/workflows/release.yml` builds the ISO and the qcow2 image and publishes them as release files; verified in runs `52394541714` and `52400533055` (release `v0.1.0-dev`)

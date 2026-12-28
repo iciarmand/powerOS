@@ -28,6 +28,7 @@ Shell and build files stay as they are.
 - [x] Installer ISO built from `localhost/poweros/base:latest` with `bootc-image-builder` in Docker: `out/poweros-install.iso`, 2.1 GB, ISO 9660 bootable (BIOS + UEFI), Anaconda + OCI payload in `/container`
 - [x] Image builder `installer/Containerfile` (renamed `bwrap` for Ubuntu AppArmor; copies builder podman into the build tree for qcow2); script relaxes `kernel.apparmor_restrict_unprivileged_userns` during the build and restores it
 - [x] qcow2 VM image built with `bootc-image-builder --type qcow2` (`out/poweros.qcow2`, 1.4 GB); booted with UEFI: Docker active, `pwr`, `powerbox`, `powercpu`, `bootc` present, `podman` absent
+- [x] CI release workflow verified: manual run `52394541714` passed; tag `v0.1.0-dev` run `52400533055` built the ISO and qcow2 and published release files (`poweros-install.iso.part-00/01`, `poweros.qcow2`, `README.txt`, `SHA256SUMS`)
 - [x] Booted the ISO in QEMU with UEFI (OVMF): Anaconda installed the host image to a qcow2 disk and reported `Install finished`
 - [x] First boot of the installed disk: Docker 29.10.2 active, `pwr status`, `powerbox`, `powercpu`, `bootc status` and `docker info` run; `podman` command is absent
 - [x] Clean second boot of the installed disk: `docker.service` starts again
@@ -39,5 +40,4 @@ Shell and build files stay as they are.
 - [ ] Test GPU and audio forwarding on real hardware
 - [ ] Check the `flatpak` and `snap` backends of `pwr` on a host that has them
 - [ ] Test the ISO on real hardware
-- [ ] Confirm the CI release run for `.github/workflows/release.yml` (manual run or `v*` tag) and the release files it publishes
 - [ ] Installer UI in Rust (no Bash logic)

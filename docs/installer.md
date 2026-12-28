@@ -146,6 +146,10 @@ that `bootc` is present and `podman` is absent.
       images and publishes them as release files (`v*` tags, manual run).
       GitHub limits release files to 2 GiB, so the ISO is split into 1900 MiB
       parts (`cat poweros-install.iso.part-* > poweros-install.iso`).
+      Verified in runs `52394541714` (manual) and `52400533055` (tag
+      `v0.1.0-dev`); release files: `poweros-install.iso.part-00`,
+      `poweros-install.iso.part-01`, `poweros.qcow2`, `README.txt`,
+      `SHA256SUMS`.
 - [x] Anaconda installer ISO built from `localhost/poweros/base:latest`:
       2.1 GB, ISO 9660 bootable, BIOS (eltorito) and UEFI (`BOOTX64.EFI`),
       kernel/initrd and an OCI image payload in `/container` (`out/poweros-install.iso`)

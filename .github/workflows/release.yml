@@ -36,7 +36,7 @@ jobs:
         run: |
           rm -rf out/image-build-iso out/image-build-qcow2 out/release
           mkdir -p out/release
-          sha256sum out/poweros-install.iso out/poweros.qcow2 > out/SHA256SUMS
+          (cd out && sha256sum poweros-install.iso poweros.qcow2 > SHA256SUMS)
           # GitHub release files must be smaller than 2 GiB.
           split -b 1900M -d -a 2 out/poweros-install.iso out/release/poweros-install.iso.part-
           cat > out/release/README.txt <<'EOF'
