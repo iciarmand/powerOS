@@ -21,11 +21,11 @@ Shell and build files stay as they are.
 - [x] Keep `vm/run-vm.sh` in Bash: it is a helper script, not OS code
 - [x] `scripts/check-images.sh` builds the images and checks the tools inside them; CI image job runs it
 - [x] aarch64 path: `asm/cpu_aarch64.S` assembles for aarch64, `powercpu` builds and its tests pass under `qemu-aarch64` (`make cross-aarch64`)
+- [x] First CI image job run on GitHub: run `52375015891` passed
 
 ## Remaining
 
 - [ ] Start a real GNOME session on a host with Wayland, GPU and audio
 - [ ] Test GPU and audio forwarding on real hardware
-- [ ] Check the first CI image job run on GitHub
 - [ ] Check the live `pwr` backends on a running powerOS host (`bootc`, `flatpak`, `snap`, `docker`)
 - [ ] Bare-metal installer and VM image release
