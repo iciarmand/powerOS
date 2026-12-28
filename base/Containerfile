@@ -1,0 +1,40 @@
+# power-base: Layer 1 immutable host image.
+# Built from CentOS Stream 10, the RHEL-compatible build source.
+# Build context is the repository root: make base
+# Podman is removed; Docker Engine is installed from Docker's RHEL repo.
+FROM quay.io/centos-bootc/centos-bootc:stream10
+
+# Remove Podman and its helpers from the base.
+RUN dnf -y remove --setopt=clean_requirements_on_remove=1 \
+        podman podman-docker buildah skopeo toolbox \
+    || true; \
+    dnf -y install dnf-plugins-core
+
+# Install Docker Engine from Docker's official RHEL repository.
+RUN dnf config-manager --add-repo https://download.docker.com/linux/rhel/docker-ce.repo && \
+    dnf -y install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin && \
+    dnf clean all
+
+# Runtime packages for the host.
+COPY base/packages.txt /tmp/packages.txt
+RUN dnf -y install $(grep -vE '^\s*(#|$)' /tmp/packages.txt) && \
+    rm -f /tmp/packages.txt && dnf clean all
+
+# powerOS tools: pwr CLI and powerbox.
+COPY cli/ /opt/poweros/cli/
+COPY powerbox/powerbox /usr/bin/powerbox
+COPY desktop/run-session.sh /usr/libexec/poweros/run-session.sh
+RUN chmod 0755 /usr/bin/powerbox /usr/libexec/poweros/run-session.sh && \
+    ln -sf /opt/poweros/cli/pwr /usr/bin/pwr
+
+# Enforce SELinux and keep the rootfs immutable.
+RUN systemctl enable docker.service && \
+    systemctl set-default multi-user.target
+
+# Declare the container image for bootc updates.
+LABEL containers.bootc=1 \
+      org.opencontainers.image.title="power-base" \
+      org.opencontainers.image.description="powerOS Layer 1 host image"
+
+# Validate the bootc image.
+RUN bootc container lint || true

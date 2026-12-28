@@ -1,0 +1,21 @@
+# Host packages for power-base. One package per line.
+# Kernel, drivers, SELinux policy and crypto-policies come from the base.
+
+# Runtime for the pwr CLI
+python3
+
+# Container runtime helpers
+fuse-overlayfs
+iptables
+bash-completion
+
+# Kernel firmware and tools
+kernel-tools
+mokutil
+
+# Desktop container prerequisites (GPU / audio forwarding)
+mesa-vulkan-drivers
+pipewire
+pipewire-pulseaudio
+xauth
+xhost

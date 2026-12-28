@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  cli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test pwr
+        run: python3 -m unittest discover -s cli/tests -v
+      - name: Smoke test pwr
+        run: |
+          python3 cli/pwr --help >/dev/null
+          python3 cli/pwr install --dry-run firefox gcc
+          python3 cli/pwr --dry-run install --snap firefox
+
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check shell syntax
+        run: |
+          bash -n powerbox/powerbox
+          bash -n desktop/run-session.sh
+          bash -n vm/run-vm.sh

@@ -1,0 +1,27 @@
+# power-desktop: Layer 2 Ubuntu 26.04 GNOME 50 container session (prototype).
+# The host compositor is not used. The session runs in a container with GPU
+# passthrough and audio socket forwarding from the host.
+FROM ubuntu:26.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        gnome-shell gnome-session gnome-control-center gnome-terminal \
+        nautilus xdg-desktop-portal xdg-desktop-portal-gtk \
+        wayland-protocols libgl1-mesa-dri mesa-vulkan-drivers \
+        pipewire pipewire-pulse wireplumber dbus-x11 xwayland \
+        snapd flatpak fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN useradd -m -s /bin/bash power && \
+    echo 'power ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/power && \
+    chmod 0440 /etc/sudoers.d/power
+
+COPY run-session.sh /usr/local/bin/power-desktop-session
+RUN chmod 0755 /usr/local/bin/power-desktop-session
+
+USER power
+LABEL org.opencontainers.image.title="power-desktop" \
+      org.opencontainers.image.description="powerOS Layer 2 containerized GNOME 50 session"
+
+ENTRYPOINT ["/usr/local/bin/power-desktop-session"]
