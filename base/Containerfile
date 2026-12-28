@@ -11,7 +11,7 @@ COPY cli/src /src/cli/src
 COPY asm /src/asm
 COPY powerbox/Cargo.toml powerbox/Cargo.lock /src/powerbox/
 COPY powerbox/src /src/powerbox/src
-COPY powercpu/Cargo.toml powercpu/Cargo.lock /src/powercpu/
+COPY powercpu/Cargo.toml powercpu/Cargo.lock powercpu/build.rs /src/powercpu/
 COPY powercpu/src /src/powercpu/src
 RUN cargo build --release --locked --manifest-path cli/Cargo.toml && \
     cargo build --release --locked --manifest-path powerbox/Cargo.toml && \

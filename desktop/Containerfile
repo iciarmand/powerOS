@@ -19,7 +19,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         nautilus xdg-desktop-portal xdg-desktop-portal-gtk \
         wayland-protocols libgl1-mesa-dri mesa-vulkan-drivers \
         pipewire pipewire-pulse wireplumber dbus-x11 xwayland \
-        snapd flatpak fonts-dejavu-core \
+        snapd flatpak fonts-dejavu-core sudo \
     && rm -rf /var/lib/apt/lists/*
 
 RUN useradd -m -s /bin/bash power && \

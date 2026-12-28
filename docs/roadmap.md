@@ -15,8 +15,11 @@
 - [x] `base/` Containerfile (CentOS Stream 10, Docker Engine, Podman removed)
 - [x] `ubuntu/` dev toolchain container
 - [x] `desktop/` GNOME 50 container prototype
-- [ ] CI image builds on pull requests
+- [x] `make base`, `make ubuntu` and `make desktop` image builds checked locally
+- [ ] CI image builds on pull requests (workflow added; first run not checked)
 - [ ] GPU and audio forwarding test on real hardware
+- [ ] Real GNOME session start on a Wayland host
+- [ ] aarch64 test of `powercpu` and `asm/cpu_aarch64.S`
 - [x] `pwr upgrade` for host image + flatpaks + snaps + container images
 - [x] Unit tests for `powerbox` container names (Rust)
 - [x] `pwr install --host` records host packages; `make base` bakes them into the image

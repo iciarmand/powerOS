@@ -15,14 +15,16 @@ Shell and build files stay as they are.
 - [x] Container files build every tool from Rust source, with Assembly for `powercpu`
 - [x] CI tests and builds all Rust crates
 - [x] README, architecture, roadmap and contributing docs describe the new layout
+- [x] `make base` builds the host image; `pwr`, `powerbox` and `powercpu` run in it, Podman is removed, Docker Engine is present
+- [x] `make ubuntu` builds the Ubuntu 26.04 dev image
+- [x] `make desktop` builds the desktop image; the Rust launcher runs inside it (added missing `sudo` package)
+- [x] Keep `vm/run-vm.sh` in Bash: it is a helper script, not OS code
 
 ## Remaining
 
-- [ ] Build the base image with the Rust tools (`make base`) and check every binary in it
-- [ ] Build the desktop image with the Rust launcher (`make desktop`)
 - [ ] Run the aarch64 code path of `powercpu` and `asm/cpu_aarch64.S` on an aarch64 host (not tested yet)
 - [ ] Start a real GNOME session on a host with Wayland, GPU and audio
 - [ ] Test GPU and audio forwarding on real hardware
 - [ ] Check the first CI image job run on GitHub
+- [ ] Check the live `pwr` backends on a running powerOS host (`bootc`, `flatpak`, `snap`, `docker`)
 - [ ] Bare-metal installer and VM image release
-- [ ] Decide if `vm/run-vm.sh` stays in Bash (it is a helper script, not OS code)
