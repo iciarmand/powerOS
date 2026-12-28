@@ -28,3 +28,14 @@ jobs:
           ./build/powercpu
           ./build/powerbox help >/dev/null
           ./build/power-desktop-session --help >/dev/null
+
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Ubuntu 26.04 dev image
+        run: docker build -f ubuntu/Containerfile -t localhost/poweros/ubuntu:26.04 ubuntu
+
+      - name: Build desktop image (C++ launcher stage)
+        run: docker build --target build -f desktop/Containerfile -t poweros/desktop-build:latest desktop

@@ -21,7 +21,9 @@ all: cli powerbox powercpu desktop-bin
 
 # Layer 1: CentOS Stream 10 / RHEL-compatible bootc base with Docker + containerd.
 base:
-	$(DOCKER) build -f base/Containerfile -t $(IMAGE_PREFIX)/base:latest .
+	$(DOCKER) build \
+		--build-arg HOST_PACKAGES="$$(cat /var/lib/poweros/host-packages.txt 2>/dev/null | tr '\n' ' ')" \
+		-f base/Containerfile -t $(IMAGE_PREFIX)/base:latest .
 
 # Layer 2: Ubuntu 26.04 dev toolchain container.
 ubuntu:
@@ -59,7 +61,7 @@ desktop-bin:
 vm: base
 	./vm/run-vm.sh
 
-check: cli-test powerbox powercpu desktop-bin
+check: cli-test cli powerbox powercpu desktop-bin
 	@echo "== powercpu =="
 	./build/powercpu
 	@echo "== desktop session help =="

@@ -18,5 +18,6 @@
 - [ ] CI image builds on pull requests
 - [ ] GPU and audio forwarding test on real hardware
 - [ ] `pwr upgrade` for host image + containers + flatpaks
-- [ ] `pwr install --host` for RPMs baked into the image
+- [x] `pwr install --host` records host packages; `make base` bakes them into the image
+- [x] `pwr host list|add|remove` and end-to-end CLI tests
 - [ ] Bare-metal installer and VM image release

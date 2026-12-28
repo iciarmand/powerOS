@@ -66,6 +66,7 @@ Running both on one rootfs causes file-ownership conflicts, uncrossable dependen
 
 ```
 pwr install <pkg>          # routes automatically
+pwr host list              # shows host packages queued for the next image build
 pwr upgrade                # updates host image + containers + flatpaks
 pwr search <term>          # queries all backends
 pwr status                 # shows host image version, container health
@@ -187,6 +188,7 @@ powerbox enter localhost/poweros/ubuntu:26.04  # open a dev shell
 make all
 ./build/pwr --dry-run install firefox gcc kernel
 ./build/pwr --dry-run install --snap firefox
+./build/pwr host list
 ./build/pwr status
 ./build/powercpu                 # CPU report from the Assembly routines
 ./build/power-desktop-session --help

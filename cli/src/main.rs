@@ -1,6 +1,7 @@
 //! pwr: powerOS unified software interface.
 
 mod backends;
+mod hostpkgs;
 mod routing;
 
 use routing::Backend;
@@ -14,6 +15,7 @@ pwr: powerOS unified package and update interface
 Usage:
   pwr install [--host|--ubuntu|--dev|--flatpak|--snap] <package>...
   pwr upgrade [--containers]
+  pwr host list | add <package> | remove <package>
   pwr search <term>
   pwr status
   pwr version
@@ -33,7 +35,7 @@ Examples:
   pwr install gcc                  routes to Ubuntu container
   pwr install --snap firefox       forces Snap
   pwr install --dev ripgrep        forces Ubuntu container
-  pwr install --host kernel        explains the host build path
+  pwr install --host kernel        records a host package for the next image build
   pwr upgrade --dry-run            shows the upgrade plan
   pwr search image editor
   pwr status";
@@ -50,7 +52,21 @@ fn cmd_install(packages: &[String], override_backend: Option<&str>, dry_run: boo
 
         println!("pwr: {} -> {} ({})", r.package, r.backend.as_str(), r.reason);
         if r.backend == Backend::Host {
+            let state = hostpkgs::state_file();
+            if dry_run {
+                println!("[dry-run] add {} to {}", r.package, state.display());
+            } else {
+                match hostpkgs::add(&r.package) {
+                    Ok(true) => println!("pwr: recorded {} in {}", r.package, state.display()),
+                    Ok(false) => println!("pwr: {} is already in {}", r.package, state.display()),
+                    Err(e) => {
+                        eprintln!("pwr: {e}");
+                        return 1;
+                    }
+                }
+            }
             println!("{}", backends::explain_host(&r.package));
+            continue;
         }
 
         let plan = backends::command_for(&r);
@@ -171,6 +187,65 @@ fn cmd_status() -> i32 {
     0
 }
 
+fn cmd_host(args: &[String]) -> i32 {
+    match args.first().map(String::as_str) {
+        None | Some("list") => {
+            let packages = hostpkgs::list();
+            let state = hostpkgs::state_file();
+            if packages.is_empty() {
+                println!("pwr: no host packages recorded in {}", state.display());
+            } else {
+                println!("Host packages recorded in {}:", state.display());
+                for package in packages {
+                    println!("  {package}");
+                }
+                println!("\nRebuild the host image with 'make base', then run 'pwr upgrade'.");
+            }
+            0
+        }
+        Some("add") => {
+            if args.len() < 2 {
+                eprintln!("pwr: host add needs at least one package");
+                return 2;
+            }
+            let state = hostpkgs::state_file();
+            for package in &args[1..] {
+                match hostpkgs::add(package) {
+                    Ok(true) => println!("pwr: recorded {} in {}", package, state.display()),
+                    Ok(false) => println!("pwr: {} is already in {}", package, state.display()),
+                    Err(e) => {
+                        eprintln!("pwr: {e}");
+                        return 2;
+                    }
+                }
+            }
+            0
+        }
+        Some("remove") => {
+            if args.len() < 2 {
+                eprintln!("pwr: host remove needs at least one package");
+                return 2;
+            }
+            let state = hostpkgs::state_file();
+            for package in &args[1..] {
+                match hostpkgs::remove(package) {
+                    Ok(true) => println!("pwr: removed {} from {}", package, state.display()),
+                    Ok(false) => println!("pwr: {} is not in {}", package, state.display()),
+                    Err(e) => {
+                        eprintln!("pwr: {e}");
+                        return 2;
+                    }
+                }
+            }
+            0
+        }
+        Some(other) => {
+            eprintln!("pwr: unknown host subcommand: {other}");
+            2
+        }
+    }
+}
+
 fn run_cli(args: &[String], dry_run: bool) -> i32 {
     match args.first().map(String::as_str) {
         None | Some("help") | Some("-h") | Some("--help") => {
@@ -195,6 +270,7 @@ fn run_cli(args: &[String], dry_run: bool) -> i32 {
             }
             cmd_upgrade(dry_run, containers)
         }
+        Some("host") => cmd_host(&args[1..]),
         Some("search") => match args.get(1) {
             Some(term) => cmd_search(term, dry_run),
             None => {

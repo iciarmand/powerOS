@@ -39,6 +39,12 @@ COPY base/packages.txt /tmp/packages.txt
 RUN dnf -y install $(grep -vE '^\s*(#|$)' /tmp/packages.txt) && \
     rm -f /tmp/packages.txt && dnf clean all
 
+# Extra host packages recorded by 'pwr install --host' (read by make base).
+ARG HOST_PACKAGES=""
+RUN if [ -n "$HOST_PACKAGES" ]; then \
+        dnf -y install $HOST_PACKAGES && dnf clean all; \
+    fi
+
 # Install powerOS tools: pwr (Rust), powerbox (C), powercpu (Assembly + C).
 COPY --from=pwr-build /pwr /usr/bin/pwr
 COPY --from=tools-build /out/powerbox /usr/bin/powerbox

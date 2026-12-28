@@ -71,8 +71,9 @@ pub fn command_for(route: &Route) -> Vec<String> {
 pub fn explain_host(package: &str) -> String {
     format!(
         "'{package}' is a host package. The host rootfs is immutable, so it \
-         cannot be installed at runtime. Add it to base/packages.txt and \
-         rebuild the host image with 'make base && bootc upgrade'."
+         cannot be installed at runtime. pwr records host packages in \
+         /var/lib/poweros/host-packages.txt. Rebuild the host image with \
+         'make base', then run 'pwr upgrade'."
     )
 }
 
@@ -144,9 +145,9 @@ mod tests {
     }
 
     #[test]
-    fn host_explanation_mentions_bootc() {
+    fn host_explanation_mentions_image_build() {
         let text = explain_host("kernel");
-        assert!(text.contains("packages.txt"));
-        assert!(text.contains("bootc"));
+        assert!(text.contains("host-packages.txt"));
+        assert!(text.contains("make base"));
     }
 }
