@@ -27,5 +27,5 @@
 - [x] `pwr host list|add|remove` and end-to-end CLI tests
 - [x] Installer plan in `docs/installer.md` and ISO build script `scripts/build-iso.sh` (`make iso`)
 - [x] Installer ISO built from `localhost/poweros/base:latest` (`out/poweros-install.iso`, 2.1 GB, bootable BIOS + UEFI)
-- [ ] Boot the ISO in QEMU, complete an install and check the first boot
+- [x] Boot the ISO in QEMU, complete an install and check the first boot (UEFI/OVMF, qcow2 disk, first boot checks passed)
 - [ ] CI build and release of the ISO and the VM disk image
