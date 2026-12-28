@@ -17,7 +17,7 @@
 - [x] `desktop/` GNOME 50 container prototype
 - [x] `make base`, `make ubuntu` and `make desktop` image builds checked locally
 - [x] Image smoke-test script `scripts/check-images.sh` (checks the tools inside all three images; used by CI)
-- [ ] CI image builds on pull requests (workflow added; first run not checked)
+- [x] CI image builds on GitHub: `check` and `images` jobs pass
 - [ ] GPU and audio forwarding test on real hardware
 - [ ] Real GNOME session start on a Wayland host
 - [x] aarch64 cross-build and test of `powercpu` with `asm/cpu_aarch64.S` under `qemu-aarch64` (`make cross-aarch64`)
@@ -25,4 +25,5 @@
 - [x] Unit tests for `powerbox` container names (Rust)
 - [x] `pwr install --host` records host packages; `make base` bakes them into the image
 - [x] `pwr host list|add|remove` and end-to-end CLI tests
-- [ ] Bare-metal installer and VM image release
+- [x] Installer plan (`docs/installer.md`) and first installer script (`scripts/install-to-disk.sh`)
+- [ ] Bare-metal install test and VM image release

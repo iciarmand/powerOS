@@ -99,9 +99,11 @@ check: test all
 	./build/powerbox help >/dev/null && echo "ok powerbox help"
 	@echo "== shell syntax =="
 	bash -n vm/run-vm.sh && echo "ok vm/run-vm.sh"
+	bash -n scripts/install-to-disk.sh && echo "ok scripts/install-to-disk.sh"
+	bash -n scripts/check-images.sh && echo "ok scripts/check-images.sh"
 
 lint:
-	@command -v shellcheck >/dev/null && shellcheck vm/run-vm.sh || echo "shellcheck not installed"
+	@command -v shellcheck >/dev/null && shellcheck vm/run-vm.sh scripts/*.sh || echo "shellcheck not installed"
 
 clean:
 	rm -rf build out cli/target powerbox/target powercpu/target desktop/target

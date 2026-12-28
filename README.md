@@ -137,7 +137,8 @@ powerOS/
 │   ├── cpu_x86_64.S
 │   └── cpu_aarch64.S
 ├── vm/                    # QEMU boot script
-├── docs/                  # architecture and roadmap
+├── scripts/               # image checks and installer script
+├── docs/                  # architecture, roadmap and installer plan
 ├── TODO.md                # remaining work
 ├── Makefile
 └── .github/workflows/     # CI
@@ -177,9 +178,13 @@ make vm            # boots the image in QEMU with virtio-gpu
 
 ### Install to bare metal
 
+Run this on a live powerOS or bootc host, with the host image available:
+
 ```bash
-sudo bootc install to-disk /dev/sdX
+sudo scripts/install-to-disk.sh /dev/sdX   # asks for a typed 'yes' first
 ```
+
+See `docs/installer.md` for the installer plan and the planned VM image build.
 
 ### First boot
 

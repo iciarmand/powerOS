@@ -23,9 +23,14 @@ Shell and build files stay as they are.
 - [x] aarch64 path: `asm/cpu_aarch64.S` assembles for aarch64, `powercpu` builds and its tests pass under `qemu-aarch64` (`make cross-aarch64`)
 - [x] First CI image job run on GitHub: run `52375015891` passed
 
+- [x] Installer plan in `docs/installer.md` and first installer script `scripts/install-to-disk.sh` (dry-run and usage checks only; not run on a real disk)
+
 ## Remaining
 
 - [ ] Start a real GNOME session on a host with Wayland, GPU and audio
 - [ ] Test GPU and audio forwarding on real hardware
 - [ ] Check the live `pwr` backends on a running powerOS host (`bootc`, `flatpak`, `snap`, `docker`)
-- [ ] Bare-metal installer and VM image release
+- [ ] Run the installer on a real disk or QEMU disk and check the first boot
+- [ ] VM image build script and release (`docs/installer.md`, step 2)
+- [ ] Installer image and installer UI in Rust (`docs/installer.md`, steps 3 and 4)
+- [ ] Release the bare-metal installer
