@@ -19,7 +19,7 @@
 - [ ] CI image builds on pull requests (workflow added; first run not checked)
 - [ ] GPU and audio forwarding test on real hardware
 - [ ] Real GNOME session start on a Wayland host
-- [ ] aarch64 test of `powercpu` and `asm/cpu_aarch64.S`
+- [x] aarch64 cross-build and test of `powercpu` with `asm/cpu_aarch64.S` under `qemu-aarch64` (`make cross-aarch64`)
 - [x] `pwr upgrade` for host image + flatpaks + snaps + container images
 - [x] Unit tests for `powerbox` container names (Rust)
 - [x] `pwr install --host` records host packages; `make base` bakes them into the image

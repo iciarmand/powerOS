@@ -19,10 +19,10 @@ Shell and build files stay as they are.
 - [x] `make ubuntu` builds the Ubuntu 26.04 dev image
 - [x] `make desktop` builds the desktop image; the Rust launcher runs inside it (added missing `sudo` package)
 - [x] Keep `vm/run-vm.sh` in Bash: it is a helper script, not OS code
+- [x] aarch64 path: `asm/cpu_aarch64.S` assembles for aarch64, `powercpu` builds and its tests pass under `qemu-aarch64` (`make cross-aarch64`)
 
 ## Remaining
 
-- [ ] Run the aarch64 code path of `powercpu` and `asm/cpu_aarch64.S` on an aarch64 host (not tested yet)
 - [ ] Start a real GNOME session on a host with Wayland, GPU and audio
 - [ ] Test GPU and audio forwarding on real hardware
 - [ ] Check the first CI image job run on GitHub

@@ -2,7 +2,7 @@
 //! and link them into powercpu as a static library.
 
 use std::env;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::Command;
 
 fn run(cmd: &mut Command) {
@@ -10,6 +10,19 @@ fn run(cmd: &mut Command) {
         .status()
         .unwrap_or_else(|e| panic!("failed to start {:?}: {e}", cmd));
     assert!(status.success(), "command failed: {:?}", cmd);
+}
+
+fn tool(target_key: &str, generic: &str, default: &str) -> String {
+    println!("cargo:rerun-if-env-changed={target_key}");
+    println!("cargo:rerun-if-env-changed={generic}");
+    for key in [target_key, generic] {
+        if let Ok(value) = env::var(key) {
+            if !value.is_empty() {
+                return value;
+            }
+        }
+    }
+    default.to_string()
 }
 
 fn main() {
@@ -20,6 +33,11 @@ fn main() {
         other => panic!("powercpu: unsupported target architecture: {other}"),
     };
 
+    let target = env::var("TARGET").expect("TARGET is set by cargo");
+    let suffix = target.replace('-', "_");
+    let cc = tool(&format!("CC_{suffix}"), "CC", "cc");
+    let ar = tool(&format!("AR_{suffix}"), "AR", "ar");
+
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
     let asm_path: PathBuf = manifest_dir.join(source);
     let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());
@@ -27,16 +45,14 @@ fn main() {
     let lib = out_dir.join("libpowercpu_asm.a");
 
     println!("cargo:rerun-if-changed={}", asm_path.display());
-    println!("cargo:rerun-if-env-changed=CC");
 
-    let cc = env::var("CC").unwrap_or_else(|_| "cc".to_string());
     run(Command::new(&cc).args([
         "-c",
         asm_path.to_str().unwrap(),
         "-o",
         obj.to_str().unwrap(),
     ]));
-    run(Command::new("ar").args([
+    run(Command::new(&ar).args([
         "crs",
         lib.to_str().unwrap(),
         obj.to_str().unwrap(),
@@ -44,6 +60,4 @@ fn main() {
 
     println!("cargo:rustc-link-search=native={}", out_dir.display());
     println!("cargo:rustc-link-lib=static=powercpu_asm");
-
-    let _ = Path::new(&source);
 }

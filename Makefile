@@ -5,8 +5,11 @@
 IMAGE_PREFIX ?= localhost/poweros
 DOCKER       ?= docker
 CARGO        ?= cargo
+AARCH64_CC   ?= aarch64-linux-gnu-gcc
+AARCH64_AR   ?= aarch64-linux-gnu-ar
+QEMU_AARCH64 ?= qemu-aarch64
 
-.PHONY: all base ubuntu desktop cli cli-test powerbox powerbox-test powercpu powercpu-test desktop-bin desktop-test test vm check lint clean
+.PHONY: all base ubuntu desktop cli cli-test powerbox powerbox-test powercpu powercpu-test desktop-bin desktop-test test cross-aarch64 vm check lint clean
 
 all: cli powerbox powercpu desktop-bin
 
@@ -60,6 +63,24 @@ desktop-test:
 	cd desktop && $(CARGO) test --locked
 
 test: cli-test powerbox-test powercpu-test desktop-test
+
+# Cross-build powercpu for aarch64 and run it under qemu-user.
+# Needs: rustup target add aarch64-unknown-linux-gnu, an aarch64 gcc, qemu-user.
+cross-aarch64:
+	cd powercpu && \
+		CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=$(AARCH64_CC) \
+		CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="$(QEMU_AARCH64) -L /usr/aarch64-linux-gnu" \
+		CC_aarch64_unknown_linux_gnu=$(AARCH64_CC) \
+		AR_aarch64_unknown_linux_gnu=$(AARCH64_AR) \
+		$(CARGO) test --locked --target aarch64-unknown-linux-gnu
+	cd powercpu && \
+		CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=$(AARCH64_CC) \
+		CC_aarch64_unknown_linux_gnu=$(AARCH64_CC) \
+		AR_aarch64_unknown_linux_gnu=$(AARCH64_AR) \
+		$(CARGO) build --release --locked --target aarch64-unknown-linux-gnu
+	@echo "== powercpu aarch64 (qemu) =="
+	$(QEMU_AARCH64) -L /usr/aarch64-linux-gnu powercpu/target/aarch64-unknown-linux-gnu/release/powercpu
+	$(QEMU_AARCH64) -L /usr/aarch64-linux-gnu powercpu/target/aarch64-unknown-linux-gnu/release/powercpu --short
 
 # Boot the base image in QEMU.
 vm: base

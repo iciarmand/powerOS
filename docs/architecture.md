@@ -23,7 +23,8 @@ All user-space code is written in Rust. Assembly stays for low-level CPU tasks.
 two Assembly routines. The x86_64 file (`asm/cpu_x86_64.S`) uses `cpuid`.
 The aarch64 file (`asm/cpu_aarch64.S`) reads `ID_AA64PFR0_EL1` and
 `ID_AA64ISAR0_EL1`. `powercpu/build.rs` assembles the file for the target
-architecture and links it into the binary.
+architecture and links it into the binary. `make cross-aarch64` cross-builds
+`powercpu` and runs its tests under `qemu-aarch64`.
 
 ## Why two package models do not mix
 
