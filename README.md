@@ -166,6 +166,7 @@ make desktop       # builds Ubuntu 26.04 GNOME container
 make all           # builds pwr, powerbox, powercpu and power-desktop-session (Rust, plus Assembly)
 make check         # runs cargo tests and builds and checks every native tool
 make cross-aarch64 # cross-builds and runs powercpu for aarch64 (aarch64 gcc + qemu-user)
+make images-check  # builds all images and checks the tools inside them
 ```
 
 ### Install to a VM (QEMU)

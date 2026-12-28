@@ -31,8 +31,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build Ubuntu 26.04 dev image
-        run: docker build -f ubuntu/Containerfile -t localhost/poweros/ubuntu:26.04 ubuntu
-
-      - name: Build desktop image (Rust launcher stage)
-        run: docker build --target build -f desktop/Containerfile -t poweros/desktop-build:latest desktop
+      - name: Build images and smoke test them
+        run: ./scripts/check-images.sh

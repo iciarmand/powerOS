@@ -9,7 +9,7 @@ AARCH64_CC   ?= aarch64-linux-gnu-gcc
 AARCH64_AR   ?= aarch64-linux-gnu-ar
 QEMU_AARCH64 ?= qemu-aarch64
 
-.PHONY: all base ubuntu desktop cli cli-test powerbox powerbox-test powercpu powercpu-test desktop-bin desktop-test test cross-aarch64 vm check lint clean
+.PHONY: all base ubuntu desktop cli cli-test powerbox powerbox-test powercpu powercpu-test desktop-bin desktop-test test cross-aarch64 images-check vm check lint clean
 
 all: cli powerbox powercpu desktop-bin
 
@@ -81,6 +81,10 @@ cross-aarch64:
 	@echo "== powercpu aarch64 (qemu) =="
 	$(QEMU_AARCH64) -L /usr/aarch64-linux-gnu powercpu/target/aarch64-unknown-linux-gnu/release/powercpu
 	$(QEMU_AARCH64) -L /usr/aarch64-linux-gnu powercpu/target/aarch64-unknown-linux-gnu/release/powercpu --short
+
+# Build all images and check the tools inside them (used by CI).
+images-check:
+	./scripts/check-images.sh
 
 # Boot the base image in QEMU.
 vm: base

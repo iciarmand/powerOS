@@ -16,6 +16,7 @@
 - [x] `ubuntu/` dev toolchain container
 - [x] `desktop/` GNOME 50 container prototype
 - [x] `make base`, `make ubuntu` and `make desktop` image builds checked locally
+- [x] Image smoke-test script `scripts/check-images.sh` (checks the tools inside all three images; used by CI)
 - [ ] CI image builds on pull requests (workflow added; first run not checked)
 - [ ] GPU and audio forwarding test on real hardware
 - [ ] Real GNOME session start on a Wayland host
