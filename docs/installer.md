@@ -55,8 +55,11 @@ base)`). The installed system also reports `powerOS` in `/etc/os-release`.
 ### Logo and icon
 
 The powerOS icon and wordmark live in `base/logo/`. The script
-`scripts/make-logo-assets.py` generates them (`python3
-scripts/make-logo-assets.py`). The host image installs the icon and sets
+`scripts/make-logo-assets.py` generates them from the source logo
+`poweros-dark-ribbon-logo.png` in the repo root (`python3
+scripts/make-logo-assets.py`). The P mark makes the app icons; the full logo
+makes the logo and boot images; the mark and wordmark side by side make
+`sidebar-logo.png`. The host image installs the icon and sets
 `LOGO="poweros-logo"` in `base/os-release`.
 
 For the ISO, `installer/Containerfile` copies `base/logo` and
