@@ -62,6 +62,21 @@ RUN chmod 0755 /usr/bin/pwr /usr/bin/powerbox /usr/bin/powercpu
 # NAME and VERSION_ID.
 COPY base/os-release /usr/lib/os-release
 
+# Install the powerOS logo and the icon named by LOGO in os-release.
+COPY base/logo /usr/share/poweros/logo
+RUN install -d /usr/share/pixmaps /usr/share/icons/hicolor/scalable/apps && \
+    install -m 0644 /usr/share/poweros/logo/poweros-logo.svg \
+        /usr/share/icons/hicolor/scalable/apps/poweros-logo.svg && \
+    install -m 0644 /usr/share/poweros/logo/poweros-logo.svg \
+        /usr/share/pixmaps/poweros-logo.svg && \
+    install -m 0644 /usr/share/poweros/logo/poweros-logo-256.png \
+        /usr/share/pixmaps/poweros-logo.png && \
+    for s in 16 22 24 32 36 48 64 96 128 256; do \
+        install -d /usr/share/icons/hicolor/${s}x${s}/apps; \
+        install -m 0644 /usr/share/poweros/logo/poweros-logo-${s}.png \
+            /usr/share/icons/hicolor/${s}x${s}/apps/poweros-logo.png; \
+    done
+
 # Enforce SELinux and keep the rootfs immutable.
 RUN systemctl enable docker.service && \
     systemctl set-default multi-user.target

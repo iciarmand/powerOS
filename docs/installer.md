@@ -52,6 +52,22 @@ comes from the host image's `/usr/lib/os-release` (`base/os-release`):
 `PRETTY_NAME` shows the powerOS version (`powerOS 0.1 (CentOS Stream 10
 base)`). The installed system also reports `powerOS` in `/etc/os-release`.
 
+### Logo and icon
+
+The powerOS icon and wordmark live in `base/logo/`. The script
+`scripts/make-logo-assets.py` generates them (`python3
+scripts/make-logo-assets.py`). The host image installs the icon and sets
+`LOGO="poweros-logo"` in `base/os-release`.
+
+For the ISO, `installer/Containerfile` copies `base/logo` and
+`base/os-release` into the builder and patches osbuild's
+`org.osbuild.anaconda` stage. The stage replaces the CentOS Stream branding in
+the installer tree before the install image squashfs is made:
+`/usr/lib/os-release`, the Anaconda sidebar and top bar images
+(`sidebar-logo.png`, `sidebar-bg.png`, `topbar-bg.png`), the
+`fedora-logo-icon` / `system-logo-icon` icons, and the `centos-logos` files.
+The Anaconda installer then shows the powerOS logo and name.
+
 ### How the build works
 
 The script does these steps:
@@ -225,6 +241,15 @@ flow, and a test on real hardware or a VM with a TPM2 emulator.
 - [x] Disk encryption (LUKS) and Secure Boot notes (see above)
 - [ ] Installer UI in Rust: call `bootc` directly, without Bash logic
 
+### VMware disks
+
+The installer kernel and initrd include the VMware storage drivers
+(`vmw_pvscsi`, `mptspi`, `mptsas`, `mpt3sas`, `ata_piix`, `ahci`, `nvme`).
+If a VMware VM does not show its disk, check that the disk is attached and set
+the SCSI controller to "VMware Paravirtual" (PVSCSI) or "LSI Logic SAS". Use
+an empty disk, or let the installer clear it. The kickstart runs `zerombr` and
+`clearpart --all --initlabel` to clear old partition tables.
+
 ## Risks
 
 | Risk | Notes |
@@ -249,6 +274,7 @@ flow, and a test on real hardware or a VM with a TPM2 emulator.
 | First boot | Tools run, `bootc` present, `podman` absent, Docker active: `pwr status`, `powerbox help`, `powercpu`, `bootc status`, `docker info` -> `server=29.10.2` (passed) |
 | Second boot | Clean shutdown, then boot again: `docker.service` starts (passed) |
 | ISO branding | `xorriso` shows volume ID `powerOS-0.1-Installer`, grub.cfg menu `Install powerOS 10`; QEMU UEFI install reports `Install finished`; installed `/usr/lib/os-release` has `NAME="powerOS"` (passed) |
+| Logo and icon | `base/logo` assets installed in the base image and in the ISO install image (`sidebar-logo.png`, `sidebar-bg.png`, `poweros-logo` icons, `LOGO="poweros-logo"`) (built and checked) |
 
 Test commands used:
 

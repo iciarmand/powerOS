@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>powerOS</title>
+  <circle cx="128" cy="128" r="120" fill="#0f2742"/>
+  <path d="M 173.6 69.7 A 74 74 0 1 1 82.4 69.7" fill="none" stroke="#38bdf8" stroke-width="27" stroke-linecap="round"/>
+  <line x1="128" y1="39" x2="128" y2="123" stroke="#38bdf8" stroke-width="27" stroke-linecap="round"/>
+</svg>

@@ -2,3 +2,17 @@
 # Volume ID: letters, numbers, '-', '_' and '.' only (max 32 chars).
 [customizations.iso]
 volume_id = "powerOS-0.1-Installer"
+
+# Disk setup for the unattended install. The custom kickstart contents replace
+# the generated /osbuild.ks body; bootc-image-builder still puts the
+# %include of osbuild-base.ks first. Keep autopart and reboot here.
+# zerombr and --initlabel clear old partition tables (for example a disk that
+# already has partitions in VMware).
+[customizations.installer.kickstart]
+contents = """
+zerombr
+clearpart --all --initlabel
+autopart --nohome --type=plain --fstype=xfs
+
+reboot --eject
+"""

@@ -17,6 +17,12 @@
 ARG BUILDER_BASE=quay.io/centos-bootc/bootc-image-builder:latest
 FROM ${BUILDER_BASE}
 
+# powerOS branding for the installer environment (Anaconda sidebar, icons and
+# os-release). The osbuild.anaconda stage below copies these into the
+# anaconda-tree before the install.img squashfs and initrd are made.
+COPY base/logo /usr/share/poweros/brand/logo
+COPY base/os-release /usr/share/poweros/brand/os-release
+
 RUN mv /usr/bin/bwrap /usr/bin/bwrap-poweros && \
     sed -i 's/"bwrap",/"bwrap-poweros",/' \
         /usr/lib/python3.12/site-packages/osbuild/buildroot.py && \
@@ -34,6 +40,11 @@ new = (
     '                        dst = os.path.join(self._rootdir, extra.lstrip("/"))\n'
     '                        if os.path.exists(extra) and os.path.isdir(os.path.dirname(dst)) and not os.path.exists(dst):\n'
     '                            subprocess.check_call(["cp", "-a", extra, dst])\n'
+    '                    brand = "/usr/share/poweros/brand"\n'
+    '                    dst = os.path.join(self._rootdir, "usr/share/poweros/brand")\n'
+    '                    if os.path.isdir(brand) and not os.path.exists(dst):\n'
+    '                        os.makedirs(os.path.dirname(dst), exist_ok=True)\n'
+    '                        subprocess.check_call(["cp", "-a", brand, dst])\n'
     + old
 )
 if src.count(old) != 1:
@@ -44,3 +55,64 @@ PY
 
 RUN python3 -m py_compile /usr/lib/python3.12/site-packages/osbuild/buildroot.py && \
     grep -q '/usr/bin/podman' /usr/lib/python3.12/site-packages/osbuild/buildroot.py
+
+# Replace the CentOS Stream logo, icon and os-release in the Anaconda
+# installer tree with the powerOS ones.
+RUN python3 - <<'PY'
+path = "/usr/lib/osbuild/stages/org.osbuild.anaconda"
+with open(path) as f:
+    src = f.read()
+old = "def main(tree, options):\n"
+helper = '''BRAND = "/usr/share/poweros/brand"
+
+
+def apply_branding(tree):
+    import shutil
+
+    logo = os.path.join(BRAND, "logo")
+
+    def install(src, dst):
+        dst = os.path.join(tree, dst.lstrip("/"))
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copyfile(src, dst)
+        os.chmod(dst, 0o644)
+
+    install(os.path.join(BRAND, "os-release"), "usr/lib/os-release")
+
+    for name in ("sidebar-logo.png", "sidebar-bg.png", "topbar-bg.png"):
+        install(os.path.join(logo, name), "usr/share/anaconda/pixmaps/" + name)
+
+    for size in (16, 22, 24, 32, 36, 48, 64, 96, 128, 256, 512):
+        src = os.path.join(logo, f"poweros-logo-{size}.png")
+        for name in ("poweros-logo.png", "fedora-logo-icon.png", "system-logo-icon.png"):
+            install(src, f"usr/share/icons/hicolor/{size}x{size}/apps/{name}")
+
+    install(os.path.join(logo, "poweros-logo.svg"),
+            "usr/share/icons/hicolor/scalable/apps/poweros-logo.svg")
+    install(os.path.join(logo, "poweros-logo.svg"), "usr/share/pixmaps/poweros-logo.svg")
+
+    for name in ("fedora-logo.png", "fedora-logo-small.png", "fedora-gdm-logo.png",
+                 "fedora-logo-sprite.png", "system-logo-white.png", "fedora-logo.ico",
+                 "fedora-logo-sprite.svg"):
+        install(os.path.join(logo, name), "usr/share/pixmaps/" + name)
+    for name in ("bootlogo_128.png", "bootlogo_256.png"):
+        install(os.path.join(logo, name), "usr/share/pixmaps/bootloader/" + name)
+    for name in ("fedora_logo.svg", "fedora_logo_darkbackground.svg",
+                 "fedora_logo_lightbackground.svg"):
+        install(os.path.join(logo, name), "usr/share/centos-logos/" + name)
+
+
+'''
+old_tail = '            for m in options[grouping]:\n                f.write(f"    {m}\\n")\n'
+new_tail = old_tail + '\n    apply_branding(tree)\n'
+if "apply_branding" in src:
+    raise SystemExit("org.osbuild.anaconda: already patched")
+if src.count(old) != 1 or src.count(old_tail) != 1:
+    raise SystemExit("org.osbuild.anaconda: patch target not found")
+src = src.replace(old, helper + old).replace(old_tail, new_tail)
+with open(path, "w") as f:
+    f.write(src)
+PY
+
+RUN python3 -m py_compile /usr/lib/osbuild/stages/org.osbuild.anaconda && \
+    grep -q 'apply_branding(tree)' /usr/lib/osbuild/stages/org.osbuild.anaconda
