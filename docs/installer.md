@@ -196,6 +196,13 @@ flow, and a test on real hardware or a VM with a TPM2 emulator.
       `v0.1.0-dev`); release files: `poweros-install.iso.part-00`,
       `poweros-install.iso.part-01`, `poweros.qcow2`, `README.txt`,
       `SHA256SUMS`.
+- [x] Branded release: run `52412981713` (tag `v0.1.0-dev` moved to
+      `8465e4e`) rebuilt the ISO and qcow2 from the branded host image and
+      replaced the release files. The joined release ISO matches
+      `SHA256SUMS`, shows volume ID `powerOS-0.1-Installer`, and the boot
+      menu has `Install powerOS 10`. The release ISO was not booted; the
+      local ISO from the same commit was installed in QEMU with UEFI.
+      The new qcow2 was not booted.
 - [x] Anaconda installer ISO built from `localhost/poweros/base:latest`:
       2.1 GB, ISO 9660 bootable, BIOS (eltorito) and UEFI (`BOOTX64.EFI`),
       kernel/initrd and an OCI image payload in `/container` (`out/poweros-install.iso`)
