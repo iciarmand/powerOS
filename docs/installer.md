@@ -263,14 +263,25 @@ flow, and a test on real hardware or a VM with a TPM2 emulator.
 
 ### VMware disks
 
-The installer kernel and initrd include the VMware storage drivers
-(`vmw_pvscsi`, `mptspi`, `mptsas`, `mpt3sas`, `ata_piix`, `ahci`, `nvme`).
-The host image has the same drivers, so the installed system also boots on
-those controllers. If a VMware VM does not show its disk, check that the
-disk is attached and set the SCSI controller to "VMware Paravirtual"
-(PVSCSI) or "LSI Logic SAS". Use an empty disk, or let the installer clear
-it. The kickstart runs `zerombr` and `clearpart --all --initlabel` to clear
-old partition tables, then `autopart --nohome --type=plain --fstype=xfs`.
+The installer kernel and initrd include the storage drivers for VMware, SATA,
+NVMe, virtio and common RAID controllers (`vmw_pvscsi`, `mptsas`, `mptspi`,
+`mpt3sas`, `megaraid_sas`, `smartpqi`, `hpsa`, `mpi3mr`, `ahci`, `ata_piix`,
+`nvme`, `virtio_blk`, `virtio_scsi`). The ISO boot menu passes these modules
+in `rd.driver.pre`, so dracut loads them before it scans for disks. The host
+image has the same drivers, so the installed system also boots on those
+controllers.
+
+If a VMware VM still does not show its disk:
+
+1. Check that the virtual disk is attached and that the SCSI controller type
+   is "VMware Paravirtual" (PVSCSI) or "LSI Logic SAS".
+2. Use an empty disk, or let the installer clear it. The kickstart runs
+   `zerombr` and `clearpart --all --initlabel` to clear old partition tables,
+   then `autopart --nohome --type=plain --fstype=xfs`.
+3. Check the kernel messages in the installer. Switch to a text console with
+   Ctrl+Alt+F2 and run `dmesg | grep -i pvscsi` and `lsblk`. The disk must
+   appear there.
+
 The kickstart has `rootpw --lock` and `network`, so the install runs without
 user input. With a PVSCSI disk in QEMU the installer detects `/dev/sda`,
 automatic partitioning starts, and the install reaches `Install finished`.

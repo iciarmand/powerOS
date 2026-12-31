@@ -116,3 +116,35 @@ PY
 
 RUN python3 -m py_compile /usr/lib/osbuild/stages/org.osbuild.anaconda && \
     grep -q 'apply_branding(tree)' /usr/lib/osbuild/stages/org.osbuild.anaconda
+
+# Load the storage drivers early in the installer. The drivers are in the
+# initrd, but some firmware (for example VMware with a PVSCSI disk) can
+# enumerate the disk too late for udev to load the module in time. dracut
+# loads rd.driver.pre modules before it looks for devices.
+RUN python3 - <<'PY'
+preload = (
+    " rd.driver.pre="
+    "sd_mod,vmw_pvscsi,mptsas,mptspi,mpt3sas,megaraid_sas,smartpqi,hpsa,"
+    "mpi3mr,ahci,ata_piix,nvme,virtio_pci,virtio_scsi,virtio_blk"
+)
+old = '        "root": " ".join(kopts),\n'
+new = '        "root": " ".join(kopts) + %r,\n' % preload
+for path in (
+    "/usr/lib/osbuild/stages/org.osbuild.grub2.iso",
+    "/usr/lib/osbuild/stages/org.osbuild.grub2.iso.legacy",
+):
+    with open(path) as f:
+        src = f.read()
+    if "rd.driver.pre" in src:
+        raise SystemExit(f"{path}: already patched")
+    if src.count(old) != 1:
+        raise SystemExit(f"{path}: kernel opts line not found")
+    with open(path, "w") as f:
+        f.write(src.replace(old, new))
+PY
+
+RUN python3 -m py_compile \
+        /usr/lib/osbuild/stages/org.osbuild.grub2.iso \
+        /usr/lib/osbuild/stages/org.osbuild.grub2.iso.legacy && \
+    grep -q 'rd.driver.pre' /usr/lib/osbuild/stages/org.osbuild.grub2.iso && \
+    grep -q 'rd.driver.pre' /usr/lib/osbuild/stages/org.osbuild.grub2.iso.legacy
