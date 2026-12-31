@@ -13,6 +13,11 @@ bash-completion
 kernel-tools
 mokutil
 
+# Desktop: GDM display manager and GNOME session on the host.
+@GNOME
+ptyxis
+firefox
+
 # Desktop container prerequisites (GPU / audio forwarding)
 mesa-vulkan-drivers
 pipewire

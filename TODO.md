@@ -41,6 +41,7 @@ Shell and build files stay as they are.
 - [x] Installer lets the user create an account and set the root password: the kickstart no longer sets `rootpw`, so Anaconda stops at the summary instead of auto-installing
 - [x] Default administrator account `power` (password `power`, wheel group) in the host image for console login on the qcow2 image and as a fallback
 - [x] `vm/run-vm.sh` uses `virtio-vga` and `gtk` without OpenGL by default; `POWEROS_DISPLAY` and `POWEROS_VGA` can override it (`virtio-vga-gl`/`gtk,gl=on` for virgl)
+- [x] Host image has a display manager: `@GNOME`, `ptyxis` and `firefox` in `base/packages.txt`; `graphical.target` is the default and `gdm.service` is enabled. A qcow2 built from the image boots in QEMU to the GDM login screen and lists the `power` user
 
 ## Remaining
 
