@@ -3,10 +3,14 @@
 [customizations.iso]
 volume_id = "powerOS-0.1-Installer"
 
-# Setup for the unattended install. When custom kickstart contents are set,
-# bootc-image-builder does not add its default settings (rootpw, language,
-# keyboard, timezone, network). Without them Anaconda stops at the
-# interactive summary and the target has no network, so keep them here.
+# Setup for the install. When custom kickstart contents are set,
+# bootc-image-builder does not add its default settings (language, keyboard,
+# timezone, network). Keep those here so the installer has network.
+#
+# Do not add rootpw or user here: with rootpw set, Anaconda treats the install
+# as complete and jumps straight to automatic installation. Leaving root
+# authentication and user creation to Anaconda makes the installer stop at
+# the summary so the user can create an account and set the root password.
 # zerombr and --initlabel clear old partition tables (for example a disk that
 # already has partitions in VMware).
 [customizations.installer.kickstart]
@@ -14,7 +18,6 @@ contents = """
 lang en_US.UTF-8
 keyboard us
 timezone UTC
-rootpw --lock
 network --device=link --bootproto=dhcp --onboot=on --activate
 
 zerombr

@@ -45,10 +45,15 @@ volume_id = "powerOS-0.1-Installer"
 
 It also sets the install kickstart. When custom kickstart contents are
 given, `bootc-image-builder` does not add its default settings. The
-kickstart in `installer/config.toml` must therefore set `rootpw --lock`,
-`lang`, `keyboard`, `timezone` and `network` itself. Without them Anaconda
-stops at the interactive summary (`User interaction required on spoke Root
-Account`) and the installer has no network.
+kickstart in `installer/config.toml` therefore sets `lang`, `keyboard`,
+`timezone` and `network` itself. It does not set `rootpw` or a user: with
+root authentication set in the kickstart, Anaconda treats the install as
+complete and starts automatic installation without user input. Without it,
+Anaconda stops at the interactive summary (`User interaction required on
+spoke Root Account`) so the user can create an account and set the root
+password. The host image also has a default administrator account,
+`power` with password `power` (change it with `passwd`), for the prebuilt
+qcow2 image and as a fallback.
 
 ### ISO label and boot menu
 
@@ -140,7 +145,7 @@ Check the device path first. `dd` erases the whole stick.
 qemu-system-x86_64 -enable-kvm -m 4096 -cpu host \
     -drive file=out/poweros-install.iso,format=raw,media=cdrom \
     -drive file=out/poweros.qcow2,format=qcow2,if=virtio \
-    -device virtio-vga-gl -display gtk,gl=on \
+    -device virtio-vga -display gtk \
     -device virtio-net-pci,netdev=n0 -netdev user,id=n0 \
     -boot order=d
 ```
@@ -155,13 +160,15 @@ make vm          # boots out/poweros.qcow2 in QEMU
 ```
 
 The qcow2 image has the host image installed and boots to a login prompt.
-The console shows the network address and the login prompt.
+The console shows the network address and the login prompt. Log in as
+`power` with password `power`; change it with `passwd`.
 
 ### Install
 
 1. Boot the ISO. The Anaconda installer starts.
-2. Pick the target disk and start the install. Anaconda deploys the
-   `power-base` host image to the disk with `bootc`.
+2. Create a user and set the root password in the summary, pick the target
+   disk and start the install. Anaconda deploys the `power-base` host image
+   to the disk with `bootc`.
 3. Reboot from the disk.
 4. First boot checks: `pwr status`, `powerbox help`, `powercpu`,
    `docker info`, and `podman` is absent.
@@ -242,16 +249,16 @@ flow, and a test on real hardware or a VM with a TPM2 emulator.
 - [x] Check the first boot of the installed system (Docker active, `pwr`,
       `powerbox`, `powercpu`, `bootc` and `docker` run, `podman` absent)
 - [x] Clean second boot of the installed disk (`docker.service` starts)
-- [x] Unattended installer kickstart fixed: custom kickstart contents in
-      `installer/config.toml` now set `rootpw --lock`, `lang`, `keyboard`,
-      `timezone` and `network` (bootc-image-builder does not add its defaults
-      when custom contents are set). Before the fix Anaconda stopped at the
-      interactive summary (`User interaction required on spoke Root Account`)
-      and the installer had no network.
+- [x] Installer kickstart sets `lang`, `keyboard`, `timezone` and `network`
+      (bootc-image-builder does not add its defaults when custom contents are
+      set). It no longer sets `rootpw`, so Anaconda stops at the summary and
+      lets the user create an account instead of jumping straight to install.
+- [x] Default administrator account `power` (password `power`, wheel group)
+      in the host image for console login on the qcow2 image and as a fallback.
 - [x] Rebuilt ISO tested with QEMU UEFI + PVSCSI disk (VMware-style) and
-      QEMU BIOS + SATA disk: automatic install ran with no user input and
-      reported `Install finished`; the installed system booted to the powerOS
-      login prompt and mounted `/`, `/boot` and `/boot/efi`
+      QEMU BIOS + SATA disk: install reported `Install finished`; the installed
+      system booted to the powerOS login prompt and mounted `/`, `/boot` and
+      `/boot/efi`
 
 ### Remaining
 
@@ -282,9 +289,10 @@ If a VMware VM still does not show its disk:
    Ctrl+Alt+F2 and run `dmesg | grep -i pvscsi` and `lsblk`. The disk must
    appear there.
 
-The kickstart has `rootpw --lock` and `network`, so the install runs without
-user input. With a PVSCSI disk in QEMU the installer detects `/dev/sda`,
-automatic partitioning starts, and the install reaches `Install finished`.
+The kickstart has `network` and automatic partitioning, but no root password
+or user, so Anaconda stops at the summary for user creation. With a PVSCSI
+disk in QEMU the installer detects `/dev/sda`, and after the user creates an
+account the install reaches `Install finished`.
 
 ## Risks
 

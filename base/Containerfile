@@ -77,9 +77,18 @@ RUN install -d /usr/share/pixmaps /usr/share/icons/hicolor/scalable/apps && \
             /usr/share/icons/hicolor/${s}x${s}/apps/poweros-logo.png; \
     done
 
-# Enforce SELinux and keep the rootfs immutable.
+# Enforce SELinux and keep the rootfs immutable. Boot to a text console: the
+# GNOME session runs in the desktop container, not on the host.
 RUN systemctl enable docker.service && \
     systemctl set-default multi-user.target
+
+# Default administrator account for console login on the prebuilt qcow2 image
+# and as a fallback after an ISO install. Change the password with 'passwd'.
+RUN useradd -m -s /bin/bash -G wheel power && \
+    echo 'power:power' | chpasswd && \
+    install -d /etc/sudoers.d && \
+    echo 'power ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/power && \
+    chmod 0440 /etc/sudoers.d/power
 
 # Declare the container image for bootc updates.
 LABEL containers.bootc=1 \

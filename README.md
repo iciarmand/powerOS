@@ -190,8 +190,11 @@ sudo dd if=out/poweros-install.iso of=/dev/sdX bs=4M status=progress oflag=sync
 ```
 
 The Anaconda installer on the ISO deploys the `power-base` host image to the
-chosen disk. You can also boot the ISO in QEMU. See `docs/installer.md` for
-details, tests and remaining work.
+chosen disk. It stops at the summary so you can create a user and set the
+root password. The host image also has a default administrator account,
+`power` with password `power` (change it with `passwd`), for the prebuilt
+qcow2 image and as a fallback. You can also boot the ISO in QEMU. See
+`docs/installer.md` for details, tests and remaining work.
 
 ### Boot the VM disk image
 

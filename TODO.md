@@ -38,6 +38,9 @@ Shell and build files stay as they are.
 - [x] Branded release files published: tag `v0.1.0-dev` moved to `8465e4e`; run `52412981713` rebuilt the ISO and qcow2 from the branded host image and replaced the release files (`poweros-install.iso.part-00/01`, `poweros.qcow2`, `README.txt`, `SHA256SUMS`). Joined release ISO: checksum matches `SHA256SUMS`, volume ID `powerOS-0.1-Installer`, menu `Install powerOS 10`; booted in QEMU with UEFI and reached `Install finished` (QEMU exit 0)
 - [x] Installer kickstart fix: restore `rootpw --lock`, `lang`, `keyboard`, `timezone` and `network` in `installer/config.toml` so the install runs without user input; rebuilt ISO installs unattended on PVSCSI (UEFI) and SATA (BIOS) disks and the installed system boots
 - [x] Installer ISO boot menu loads storage drivers early (`rd.driver.pre`) so VMware PVSCSI and other disks are found even when device enumeration is late
+- [x] Installer lets the user create an account and set the root password: the kickstart no longer sets `rootpw`, so Anaconda stops at the summary instead of auto-installing
+- [x] Default administrator account `power` (password `power`, wheel group) in the host image for console login on the qcow2 image and as a fallback
+- [x] `vm/run-vm.sh` uses `virtio-vga` and `gtk` without OpenGL by default; `POWEROS_DISPLAY` and `POWEROS_VGA` can override it (`virtio-vga-gl`/`gtk,gl=on` for virgl)
 
 ## Remaining
 
