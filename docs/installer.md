@@ -43,6 +43,13 @@ container. This file sets the ISO volume label:
 volume_id = "powerOS-0.1-Installer"
 ```
 
+It also sets the install kickstart. When custom kickstart contents are
+given, `bootc-image-builder` does not add its default settings. The
+kickstart in `installer/config.toml` must therefore set `rootpw --lock`,
+`lang`, `keyboard`, `timezone` and `network` itself. Without them Anaconda
+stops at the interactive summary (`User interaction required on spoke Root
+Account`) and the installer has no network.
+
 ### ISO label and boot menu
 
 The ISO volume label comes from `installer/config.toml`. The boot menu text
@@ -235,6 +242,16 @@ flow, and a test on real hardware or a VM with a TPM2 emulator.
 - [x] Check the first boot of the installed system (Docker active, `pwr`,
       `powerbox`, `powercpu`, `bootc` and `docker` run, `podman` absent)
 - [x] Clean second boot of the installed disk (`docker.service` starts)
+- [x] Unattended installer kickstart fixed: custom kickstart contents in
+      `installer/config.toml` now set `rootpw --lock`, `lang`, `keyboard`,
+      `timezone` and `network` (bootc-image-builder does not add its defaults
+      when custom contents are set). Before the fix Anaconda stopped at the
+      interactive summary (`User interaction required on spoke Root Account`)
+      and the installer had no network.
+- [x] Rebuilt ISO tested with QEMU UEFI + PVSCSI disk (VMware-style) and
+      QEMU BIOS + SATA disk: automatic install ran with no user input and
+      reported `Install finished`; the installed system booted to the powerOS
+      login prompt and mounted `/`, `/boot` and `/boot/efi`
 
 ### Remaining
 
@@ -248,10 +265,15 @@ flow, and a test on real hardware or a VM with a TPM2 emulator.
 
 The installer kernel and initrd include the VMware storage drivers
 (`vmw_pvscsi`, `mptspi`, `mptsas`, `mpt3sas`, `ata_piix`, `ahci`, `nvme`).
-If a VMware VM does not show its disk, check that the disk is attached and set
-the SCSI controller to "VMware Paravirtual" (PVSCSI) or "LSI Logic SAS". Use
-an empty disk, or let the installer clear it. The kickstart runs `zerombr` and
-`clearpart --all --initlabel` to clear old partition tables.
+The host image has the same drivers, so the installed system also boots on
+those controllers. If a VMware VM does not show its disk, check that the
+disk is attached and set the SCSI controller to "VMware Paravirtual"
+(PVSCSI) or "LSI Logic SAS". Use an empty disk, or let the installer clear
+it. The kickstart runs `zerombr` and `clearpart --all --initlabel` to clear
+old partition tables, then `autopart --nohome --type=plain --fstype=xfs`.
+The kickstart has `rootpw --lock` and `network`, so the install runs without
+user input. With a PVSCSI disk in QEMU the installer detects `/dev/sda`,
+automatic partitioning starts, and the install reaches `Install finished`.
 
 ## Risks
 
@@ -274,6 +296,7 @@ an empty disk, or let the installer clear it. The kickstart runs `zerombr` and
 | ISO file | `out/poweros-install.iso` exists and has ISO 9660 boot data (checked) |
 | qcow2 file | `out/poweros.qcow2` exists, booted in QEMU with UEFI, Docker active, `podman` absent (checked) |
 | Install in VM | QEMU + UEFI (OVMF), 25 GB qcow2 disk, 4 GB RAM, serial log: `Install finished` seen, QEMU exit 0 after reboot (passed) |
+| VMware-style install | Rebuilt ISO in QEMU: UEFI + PVSCSI disk and BIOS + SATA disk; `/dev/sda` detected, automatic installation ran without user input, `Install finished` (passed). The BIOS/SATA system booted to the login prompt; the UEFI/PVSCSI installed disk booted on virtio (QEMU OVMF cannot read files from its PVSCSI device) |
 | First boot | Tools run, `bootc` present, `podman` absent, Docker active: `pwr status`, `powerbox help`, `powercpu`, `bootc status`, `docker info` -> `server=29.10.2` (passed) |
 | Second boot | Clean shutdown, then boot again: `docker.service` starts (passed) |
 | ISO branding | `xorriso` shows volume ID `powerOS-0.1-Installer`, grub.cfg menu `Install powerOS 10`; QEMU UEFI install reports `Install finished`; installed `/usr/lib/os-release` has `NAME="powerOS"` (passed) |

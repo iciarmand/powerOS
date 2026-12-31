@@ -65,6 +65,8 @@ check_base() {
     check "base: Docker Engine is installed" run_in "$img" 'command -v docker && rpm -q docker-ce'
     check "base: bootc is installed" run_in "$img" 'command -v bootc && bootc --version'
     check "base: os-release is powerOS" run_in "$img" 'grep -qx "NAME=\"powerOS\"" /etc/os-release'
+    check "base: VMware storage drivers are present" run_in "$img" \
+        'k=$(ls /usr/lib/modules | head -1); for m in vmw_pvscsi mptsas mptspi mpt3sas ahci ata_piix nvme; do modinfo -k "$k" "$m" >/dev/null || exit 1; done'
     check_absent "base: Podman is removed" "$img" 'command -v podman'
     check "base: bootc label is set" \
         sh -c "$DOCKER image inspect --format '{{index .Config.Labels \"containers.bootc\"}}' '$img' | grep -qx 1"
