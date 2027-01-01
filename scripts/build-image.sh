@@ -181,6 +181,19 @@ if [ "$TYPE" = "iso" ] && [ -f "$BUILDER_CONFIG" ]; then
     CONFIG_MOUNT=(-v "$(pwd)/${BUILDER_CONFIG}:/config.toml:ro")
 fi
 
+# bootc-image-builder looks up its embedded package repos by os-release
+# ID-VERSION_ID ("poweros-10") and does not fall back to ID_LIKE. For the
+# installer environment, pass the CentOS Stream 10 repos of the host image
+# directly. These repos only supply the installer packages, not the payload.
+REPO_FLAGS=()
+if [ "$TYPE" = "iso" ]; then
+    ARCH="$(uname -m)"
+    for repo in BaseOS AppStream CRB; do
+        REPO_FLAGS+=(--force-repo
+            "https://composes.stream.centos.org/stream-10/production/latest-CentOS-Stream/compose/${repo}/${ARCH}/os/")
+    done
+fi
+
 echo "== build ${TYPE} image (this takes some minutes) =="
 # --cgroupns=host and the host cgroup mount let the inner podman run inside
 # the builder container on a cgroup v2 host.
@@ -192,6 +205,7 @@ echo "== build ${TYPE} image (this takes some minutes) =="
     "$BUILDER_IMAGE" build \
     --type "$TYPE" \
     --output /output \
+    ${REPO_FLAGS[@]+"${REPO_FLAGS[@]}"} \
     --log-level info \
     "$STORAGE_REF"
 

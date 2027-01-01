@@ -94,6 +94,17 @@ the installer tree before the install image squashfs is made:
 `fedora-logo-icon` / `system-logo-icon` icons, and the `centos-logos` files.
 The Anaconda installer then shows the powerOS logo and name.
 
+### Image builder repos
+
+`bootc-image-builder` resolves the distro definitions from os-release `ID`
+and then from `ID_LIKE`. powerOS sets `ID="poweros"` and
+`ID_LIKE="centos rhel fedora"`, so the builder uses the `centos-10`
+package set. It also looks up its embedded repos by `ID-VERSION_ID`
+(`poweros-10`) and has no `ID_LIKE` fallback, so `scripts/build-image.sh`
+passes the CentOS Stream 10 BaseOS, AppStream and CRB repos to the ISO
+build with `--force-repo`. These repos supply only the installer
+environment packages, not the installed host image.
+
 ### How the build works
 
 The script does these steps:

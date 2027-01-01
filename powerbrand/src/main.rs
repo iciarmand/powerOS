@@ -16,7 +16,7 @@ NAME=\"powerOS\"
 VERSION=\"0.1\"
 RELEASE_TYPE=stable
 ID=\"poweros\"
-ID_LIKE=\"rhel fedora\"
+ID_LIKE=\"centos rhel fedora\"
 VERSION_ID=\"10\"
 PLATFORM_ID=\"platform:el10\"
 PRETTY_NAME=\"powerOS 0.1\"
@@ -215,7 +215,16 @@ mod tests {
         assert!(OS_RELEASE.contains("ID=\"poweros\""));
         assert!(OS_RELEASE.contains("PRETTY_NAME=\"powerOS 0.1\""));
         assert!(OS_RELEASE.contains("VERSION_ID=\"10\""));
-        assert!(!OS_RELEASE.to_lowercase().contains("centos"));
+        // ID_LIKE names centos so image builders pick the CentOS Stream 10
+        // distro definitions. No other line names CentOS.
+        assert!(OS_RELEASE.contains("ID_LIKE=\"centos rhel fedora\""));
+        let without_id_like: String = OS_RELEASE
+            .lines()
+            .filter(|l| !l.starts_with("ID_LIKE="))
+            .collect::<Vec<_>>()
+            .join("\n")
+            .to_lowercase();
+        assert!(!without_id_like.contains("centos"));
     }
 
     #[test]

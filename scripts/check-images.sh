@@ -64,14 +64,14 @@ check_base() {
     check "base: powercpu reports the host arch" run_in "$img" 'powercpu --short | grep -qE "^(x86_64|aarch64)$"'
     check "base: Docker Engine is installed" run_in "$img" 'command -v docker && rpm -q docker-ce'
     check "base: bootc is installed" run_in "$img" 'command -v bootc && bootc --version'
-    check "base: os-release is powerOS" run_in "$img" 'grep -qx "NAME=\"powerOS\"" /etc/os-release && grep -qx "ID=\"poweros\"" /etc/os-release && grep -qx "PRETTY_NAME=\"powerOS 0.1\"" /etc/os-release && ! grep -qi centos /etc/os-release'
+    check "base: os-release is powerOS" run_in "$img" 'grep -qx "NAME=\"powerOS\"" /etc/os-release && grep -qx "ID=\"poweros\"" /etc/os-release && grep -qx "PRETTY_NAME=\"powerOS 0.1\"" /etc/os-release && ! grep -v "^ID_LIKE=" /etc/os-release | grep -qi centos'
     check "base: powerbrand runs" run_in "$img" 'powerbrand version | grep -q "^powerbrand "'
     check "base: release and issue files are powerOS" run_in "$img" \
         'grep -q "powerOS" /etc/poweros-release && ! grep -qi centos /etc/poweros-release /etc/centos-release /etc/issue'
     check "base: login and boot logos are powerOS" run_in "$img" \
         'cmp -s /usr/share/pixmaps/poweros-gdm-logo.png /usr/share/poweros/logo/poweros-gdm-logo.png && cmp -s /usr/share/pixmaps/bootloader/bootlogo_128.png /usr/share/poweros/logo/bootlogo_128.png && cmp -s /usr/share/pixmaps/fedora-logo.png /usr/share/poweros/logo/poweros-logo.png'
     check "base: initramfs identity is powerOS" run_in "$img" \
-        'k=$(ls /usr/lib/modules | head -1); lsinitrd -f usr/lib/initrd-release "/usr/lib/modules/$k/initramfs.img" | grep -q "PRETTY_NAME=\"powerOS 0.1" && ! lsinitrd -f usr/lib/initrd-release "/usr/lib/modules/$k/initramfs.img" | grep -qi centos'
+        'k=$(ls /usr/lib/modules | head -1); r=$(lsinitrd -f usr/lib/initrd-release "/usr/lib/modules/$k/initramfs.img"); echo "$r" | grep -q "PRETTY_NAME=\"powerOS 0.1" && ! echo "$r" | grep -v "^ID_LIKE=" | grep -qi centos'
     check "base: VMware storage drivers are present" run_in "$img" \
         'k=$(ls /usr/lib/modules | head -1); for m in vmw_pvscsi mptsas mptspi mpt3sas ahci ata_piix nvme; do modinfo -k "$k" "$m" >/dev/null || exit 1; done'
     check_absent "base: Podman is removed" "$img" 'command -v podman'
