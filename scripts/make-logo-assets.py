@@ -17,6 +17,7 @@ BG_TOP = (24, 14, 13, 255)
 BG_BOTTOM = (38, 23, 21, 255)
 ACCENT = (238, 107, 71, 255)
 SIDEBAR_LOGO_HEIGHT = 32
+GDM_LOGO_HEIGHT = 48
 
 # Background color of the source image and alpha ramp for the cutout.
 BG = (38, 22, 20)
@@ -190,7 +191,7 @@ def main():
 
     sidebar_logo(mark, word).save(os.path.join(OUT, "sidebar-logo.png"), optimize=True)
     # Wide lockup for the GDM login screen and other dark backgrounds.
-    sidebar_logo(mark, word, height=96).save(
+    sidebar_logo(mark, word, height=GDM_LOGO_HEIGHT).save(
         os.path.join(OUT, "poweros-gdm-logo.png"), optimize=True
     )
     draw_sidebar_bg(icon256).save(os.path.join(OUT, "sidebar-bg.png"), optimize=True)

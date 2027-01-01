@@ -1,0 +1,8 @@
+{
+  "uuid": "poweros-login@poweros.org",
+  "name": "powerOS Login",
+  "description": "Hide the clock and show * for password entry on the powerOS login screen.",
+  "shell-version": ["49"],
+  "session-modes": ["gdm"],
+  "version": 1
+}

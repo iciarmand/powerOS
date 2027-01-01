@@ -66,6 +66,7 @@ COPY base/os-release /usr/lib/os-release
 COPY base/logo /usr/share/poweros/logo
 COPY base/background/poweros-background.png /usr/share/poweros/poweros-background.png
 COPY base/branding /usr/share/poweros/branding
+COPY base/gnome-extensions /usr/share/gnome-shell/extensions
 RUN install -d /usr/share/pixmaps /usr/share/icons/hicolor/scalable/apps && \
     install -m 0644 /usr/share/poweros/logo/poweros-logo.svg \
         /usr/share/icons/hicolor/scalable/apps/poweros-logo.svg && \
