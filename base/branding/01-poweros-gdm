@@ -1,0 +1,9 @@
+[org/gnome/login-screen]
+logo='/usr/share/pixmaps/poweros-gdm-logo.png'
+
+[org/gnome/desktop/background]
+picture-uri='file:///usr/share/backgrounds/poweros-background.png'
+picture-uri-dark='file:///usr/share/backgrounds/poweros-background.png'
+picture-options='zoom'
+primary-color='#17100f'
+secondary-color='#17100f'

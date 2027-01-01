@@ -1,0 +1,33 @@
+[org.gnome.desktop.background]
+picture-uri='file:///usr/share/backgrounds/poweros-background.png'
+picture-uri-dark='file:///usr/share/backgrounds/poweros-background.png'
+picture-options='zoom'
+primary-color='#17100f'
+secondary-color='#17100f'
+
+[org.gnome.desktop.screensaver]
+picture-uri='file:///usr/share/backgrounds/poweros-background.png'
+picture-options='zoom'
+primary-color='#17100f'
+secondary-color='#17100f'
+
+# The GDM greeter runs as session mode "gdm" with desktop name GNOME-Greeter;
+# set the wallpaper for that session too, or it shows a plain solid color.
+[org.gnome.desktop.background:GNOME-Greeter]
+picture-uri='file:///usr/share/backgrounds/poweros-background.png'
+picture-uri-dark='file:///usr/share/backgrounds/poweros-background.png'
+picture-options='zoom'
+primary-color='#17100f'
+secondary-color='#17100f'
+show-desktop-icons=false
+
+[org.gnome.desktop.background:gdm]
+picture-uri='file:///usr/share/backgrounds/poweros-background.png'
+picture-uri-dark='file:///usr/share/backgrounds/poweros-background.png'
+picture-options='zoom'
+primary-color='#17100f'
+secondary-color='#17100f'
+show-desktop-icons=false
+
+[org.gnome.login-screen]
+logo='/usr/share/pixmaps/poweros-gdm-logo.png'

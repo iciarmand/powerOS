@@ -189,6 +189,10 @@ def main():
             f.write(svg)
 
     sidebar_logo(mark, word).save(os.path.join(OUT, "sidebar-logo.png"), optimize=True)
+    # Wide lockup for the GDM login screen and other dark backgrounds.
+    sidebar_logo(mark, word, height=96).save(
+        os.path.join(OUT, "poweros-gdm-logo.png"), optimize=True
+    )
     draw_sidebar_bg(icon256).save(os.path.join(OUT, "sidebar-bg.png"), optimize=True)
     draw_topbar_bg().save(os.path.join(OUT, "topbar-bg.png"), optimize=True)
     print(f"wrote logo assets to {os.path.normpath(OUT)}")

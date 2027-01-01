@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">
+<wallpapers>
+    <wallpaper deleted="false">
+        <name>powerOS Default</name>
+        <filename>/usr/share/backgrounds/poweros-background.png</filename>
+        <filename-dark>/usr/share/backgrounds/poweros-background.png</filename-dark>
+        <options>zoom</options>
+        <shade_type>solid</shade_type>
+        <pcolor>#17100f</pcolor>
+        <scolor>#17100f</scolor>
+    </wallpaper>
+</wallpapers>

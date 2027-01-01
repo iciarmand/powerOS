@@ -64,6 +64,8 @@ COPY base/os-release /usr/lib/os-release
 
 # Install the powerOS logo and the icon named by LOGO in os-release.
 COPY base/logo /usr/share/poweros/logo
+COPY base/background/poweros-background.png /usr/share/poweros/poweros-background.png
+COPY base/branding /usr/share/poweros/branding
 RUN install -d /usr/share/pixmaps /usr/share/icons/hicolor/scalable/apps && \
     install -m 0644 /usr/share/poweros/logo/poweros-logo.svg \
         /usr/share/icons/hicolor/scalable/apps/poweros-logo.svg && \
@@ -76,6 +78,69 @@ RUN install -d /usr/share/pixmaps /usr/share/icons/hicolor/scalable/apps && \
         install -m 0644 /usr/share/poweros/logo/poweros-logo-${s}.png \
             /usr/share/icons/hicolor/${s}x${s}/apps/poweros-logo.png; \
     done
+
+# Replace the CentOS/Fedora logos and the GDM login screen logo with powerOS
+# branding.
+RUN install -m 0644 /usr/share/poweros/logo/poweros-gdm-logo.png \
+        /usr/share/pixmaps/poweros-gdm-logo.png && \
+    install -m 0644 /usr/share/poweros/logo/poweros-gdm-logo.png \
+        /usr/share/pixmaps/fedora-gdm-logo.png && \
+    install -m 0644 /usr/share/poweros/logo/fedora-logo.png \
+        /usr/share/pixmaps/fedora-logo.png && \
+    install -m 0644 /usr/share/poweros/logo/fedora-logo-small.png \
+        /usr/share/pixmaps/fedora-logo-small.png && \
+    install -m 0644 /usr/share/poweros/logo/fedora-logo-sprite.png \
+        /usr/share/pixmaps/fedora-logo-sprite.png && \
+    install -m 0644 /usr/share/poweros/logo/fedora-logo-sprite.svg \
+        /usr/share/pixmaps/fedora-logo-sprite.svg && \
+    install -m 0644 /usr/share/poweros/logo/fedora-logo.ico \
+        /usr/share/pixmaps/fedora-logo.ico && \
+    install -m 0644 /usr/share/poweros/logo/system-logo-white.png \
+        /usr/share/pixmaps/system-logo-white.png && \
+    for f in fedora_logo.svg fedora_logo_darkbackground.svg \
+             fedora_logo_lightbackground.svg; do \
+        install -m 0644 /usr/share/poweros/logo/$f /usr/share/centos-logos/$f; \
+    done && \
+    install -m 0644 /usr/share/poweros/logo/bootlogo_128.png \
+        /usr/share/pixmaps/bootloader/bootlogo_128.png && \
+    install -m 0644 /usr/share/poweros/logo/bootlogo_256.png \
+        /usr/share/pixmaps/bootloader/bootlogo_256.png && \
+    install -m 0644 /usr/share/poweros/logo/sidebar-logo.png \
+        /usr/share/anaconda/pixmaps/sidebar-logo.png && \
+    install -m 0644 /usr/share/poweros/logo/sidebar-bg.png \
+        /usr/share/anaconda/pixmaps/sidebar-bg.png && \
+    install -m 0644 /usr/share/poweros/logo/topbar-bg.png \
+        /usr/share/anaconda/pixmaps/topbar-bg.png && \
+    for s in 16 22 24 32 36 48 96 256; do \
+        install -m 0644 /usr/share/poweros/logo/poweros-logo-${s}.png \
+            /usr/share/icons/hicolor/${s}x${s}/apps/fedora-logo-icon.png; \
+        install -m 0644 /usr/share/poweros/logo/poweros-logo-${s}.png \
+            /usr/share/icons/hicolor/${s}x${s}/apps/system-logo-icon.png; \
+    done
+
+# Use the powerOS wallpaper for GNOME, GDM and the lock screen. Replace the
+# CentOS default backgrounds too so no CentOS wallpaper is left.
+RUN install -d /usr/share/backgrounds /usr/share/gnome-background-properties && \
+    install -m 0644 /usr/share/poweros/poweros-background.png \
+        /usr/share/backgrounds/poweros-background.png && \
+    rm -f /usr/share/backgrounds/centos-day.png \
+        /usr/share/backgrounds/centos-night.png \
+        /usr/share/backgrounds/centos.xml \
+        /usr/share/backgrounds/default.xml && \
+    ln -sf poweros-background.png /usr/share/backgrounds/default.png && \
+    ln -sf poweros-background.png /usr/share/backgrounds/default-dark.png && \
+    install -m 0644 /usr/share/poweros/branding/poweros-backgrounds.xml \
+        /usr/share/gnome-background-properties/poweros-backgrounds.xml && \
+    install -m 0644 /usr/share/poweros/branding/poweros-backgrounds.xml \
+        /usr/share/gnome-background-properties/desktop-backgrounds-default.xml && \
+    install -m 0644 \
+        /usr/share/poweros/branding/zz-poweros-background.gschema.override \
+        /usr/share/glib-2.0/schemas/zz-poweros-background.gschema.override && \
+    glib-compile-schemas /usr/share/glib-2.0/schemas && \
+    install -d /etc/dconf/db/gdm.d && \
+    install -m 0644 /usr/share/poweros/branding/01-poweros-gdm \
+        /etc/dconf/db/gdm.d/01-poweros && \
+    dconf update
 
 # Enforce SELinux and keep the rootfs immutable. Boot to graphical.target and
 # enable GDM so the host starts a GNOME session on the local display.
