@@ -1,6 +1,6 @@
 # powerOS top-level build file.
 # All user-space tools are written in Rust.
-# Targets: all, base, ubuntu, desktop, cli, powerbox, powercpu, desktop-bin, test, iso, qcow2, images-check, vm, check, lint, clean
+# Targets: all, base, ubuntu, desktop, cli, powerbox, powercpu, powerbrand, desktop-bin, test, iso, qcow2, images-check, vm, check, lint, clean
 
 IMAGE_PREFIX ?= localhost/poweros
 DOCKER       ?= docker
@@ -9,9 +9,9 @@ AARCH64_CC   ?= aarch64-linux-gnu-gcc
 AARCH64_AR   ?= aarch64-linux-gnu-ar
 QEMU_AARCH64 ?= qemu-aarch64
 
-.PHONY: all base ubuntu desktop cli cli-test powerbox powerbox-test powercpu powercpu-test desktop-bin desktop-test test cross-aarch64 iso qcow2 images-check vm check lint clean
+.PHONY: all base ubuntu desktop cli cli-test powerbox powerbox-test powercpu powercpu-test powerbrand powerbrand-test desktop-bin desktop-test test cross-aarch64 iso qcow2 images-check vm check lint clean
 
-all: cli powerbox powercpu desktop-bin
+all: cli powerbox powercpu powerbrand desktop-bin
 
 # Layer 1: CentOS Stream 10 / RHEL-compatible bootc base with Docker + containerd.
 base:
@@ -55,6 +55,13 @@ powercpu:
 powercpu-test:
 	cd powercpu && $(CARGO) test --locked
 
+# Host identity and artwork branding tool.
+powerbrand:
+	$(call build-bin,powerbrand,powerbrand)
+
+powerbrand-test:
+	cd powerbrand && $(CARGO) test --locked
+
 # Desktop session launcher, compiled for the host.
 desktop-bin:
 	$(call build-bin,desktop,power-desktop-session)
@@ -62,7 +69,7 @@ desktop-bin:
 desktop-test:
 	cd desktop && $(CARGO) test --locked
 
-test: cli-test powerbox-test powercpu-test desktop-test
+test: cli-test powerbox-test powercpu-test powerbrand-test desktop-test
 
 # Cross-build powercpu for aarch64 and run it under qemu-user.
 # Needs: rustup target add aarch64-unknown-linux-gnu, an aarch64 gcc, qemu-user.
@@ -101,6 +108,8 @@ vm: base
 check: test all
 	@echo "== powercpu =="
 	./build/powercpu
+	@echo "== powerbrand help =="
+	./build/powerbrand --help >/dev/null && echo "ok powerbrand help"
 	@echo "== desktop session help =="
 	./build/power-desktop-session --help
 	@echo "== powerbox help =="
@@ -114,4 +123,4 @@ lint:
 	@command -v shellcheck >/dev/null && shellcheck vm/run-vm.sh scripts/*.sh || echo "shellcheck not installed"
 
 clean:
-	rm -rf build out cli/target powerbox/target powercpu/target desktop/target
+	rm -rf build out cli/target powerbox/target powercpu/target powerbrand/target desktop/target

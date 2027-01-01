@@ -31,3 +31,8 @@ show-desktop-icons=false
 
 [org.gnome.login-screen]
 logo='/usr/share/pixmaps/poweros-gdm-logo.png'
+
+# Fix the clock separator in user sessions too (same font issue as GDM).
+[org/gnome/shell]
+enabled-extensions=['poweros-login@poweros.org']
+disable-user-extensions=false

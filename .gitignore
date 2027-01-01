@@ -21,4 +21,5 @@
 .vscode/
 /powerbox/target/
 /powercpu/target/
+/powerbrand/target/
 /desktop/target/

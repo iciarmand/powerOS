@@ -90,6 +90,8 @@ def apply_branding(tree):
     install(os.path.join(logo, "poweros-logo.svg"),
             "usr/share/icons/hicolor/scalable/apps/poweros-logo.svg")
     install(os.path.join(logo, "poweros-logo.svg"), "usr/share/pixmaps/poweros-logo.svg")
+    install(os.path.join(logo, "poweros-logo.svg"),
+            "usr/share/icons/hicolor/scalable/apps/org.fedoraproject.AnacondaInstaller.svg")
 
     for name in ("fedora-logo.png", "fedora-logo-small.png", "fedora-gdm-logo.png",
                  "fedora-logo-sprite.png", "system-logo-white.png", "fedora-logo.ico",

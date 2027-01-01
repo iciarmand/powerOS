@@ -53,7 +53,10 @@ Anaconda stops at the interactive summary (`User interaction required on
 spoke Root Account`) so the user can create an account and set the root
 password. The host image also has a default administrator account,
 `power` with password `power` (change it with `passwd`), for the prebuilt
-qcow2 image and as a fallback.
+qcow2 image and as a fallback. On the login screen the system extension
+`poweros-login@poweros.org` shows the date/time with a plain `:` (the
+installed fonts lack the Unicode ratio separator that GNOME uses) and masks
+typed passwords with `*`.
 
 ### ISO label and boot menu
 
@@ -61,8 +64,9 @@ The ISO volume label comes from `installer/config.toml`. The boot menu text
 comes from the host image's `/usr/lib/os-release` (`base/os-release`):
 `NAME="powerOS"` gives menu entries such as `Install powerOS 10`, and
 `VERSION_ID="10"` keeps the CentOS Stream 10 package and repo compatibility.
-`PRETTY_NAME` shows the powerOS version (`powerOS 0.1 (CentOS Stream 10
-base)`). The installed system also reports `powerOS` in `/etc/os-release`.
+`PRETTY_NAME="powerOS 0.1"` sets the installed GRUB menu entry, the systemd
+console welcome message and the `pwr status` host image name. The installed
+system also reports `ID="poweros"` in `/etc/os-release`.
 
 ### Logo and icon
 
@@ -72,7 +76,14 @@ The powerOS icon and wordmark live in `base/logo/`. The script
 scripts/make-logo-assets.py`). The P mark makes the app icons; the full logo
 makes the logo and boot images; the mark and wordmark side by side make
 `sidebar-logo.png`. The host image installs the icon and sets
-`LOGO="poweros-logo"` in `base/os-release`.
+`LOGO="poweros-logo"` in `/usr/lib/os-release`.
+
+The Rust tool `powerbrand` (`powerbrand/`, built into `/usr/bin/powerbrand`)
+rewrites the CentOS identity files to powerOS at image build time:
+`/usr/lib/os-release`, `/etc/poweros-release`, `/etc/centos-release`,
+`/etc/issue`, `/etc/issue.net`, and the leftover CentOS/Fedora logos and
+wallpapers. The initramfs is rebuilt after `powerbrand apply` so the initrd
+release identity (`/usr/lib/initrd-release`) is powerOS too.
 
 For the ISO, `installer/Containerfile` copies `base/logo` and
 `base/os-release` into the builder and patches osbuild's

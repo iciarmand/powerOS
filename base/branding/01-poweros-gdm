@@ -8,8 +8,8 @@ picture-options='zoom'
 primary-color='#17100f'
 secondary-color='#17100f'
 
-# System extension for the GDM greeter: hide the clock and use '*' for
-# password entry (base/gnome-extensions/poweros-login@poweros.org).
+# System extension for the GDM greeter: fix the clock separator and use '*'
+# for password entry (base/gnome-extensions/poweros-login@poweros.org).
 [org/gnome/shell]
 enabled-extensions=['poweros-login@poweros.org']
 disable-user-extensions=false

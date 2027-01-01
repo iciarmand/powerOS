@@ -42,6 +42,8 @@ Shell and build files stay as they are.
 - [x] Default administrator account `power` (password `power`, wheel group) in the host image for console login on the qcow2 image and as a fallback
 - [x] `vm/run-vm.sh` uses `virtio-vga` and `gtk` without OpenGL by default; `POWEROS_DISPLAY` and `POWEROS_VGA` can override it (`virtio-vga-gl`/`gtk,gl=on` for virgl)
 - [x] Host image has a display manager: `@GNOME`, `ptyxis` and `firefox` in `base/packages.txt`; `graphical.target` is the default and `gdm.service` is enabled. A qcow2 built from the image boots in QEMU to the GDM login screen and lists the `power` user
+- [x] Rust branding tool `powerbrand` rewrites `os-release`, release and issue files to powerOS (`ID="poweros"`, `PRETTY_NAME="powerOS 0.1"`) and replaces remaining CentOS/Fedora logos and wallpapers; initramfs is rebuilt so the boot/initrd identity is powerOS too
+- [x] Login screen fixes: the date/time stays visible and uses a plain `:` (the installed fonts lack the Unicode ratio separator GNOME uses), and typed passwords show `*`
 
 ## Remaining
 

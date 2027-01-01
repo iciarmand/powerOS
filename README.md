@@ -105,6 +105,7 @@ powerOS standardizes on **Docker Engine** (default) with **containerd + `nerdctl
 | `powerbox` | Distrobox-equivalent on Docker/containerd | Rust | Started |
 | `power-desktop` | Containerized GNOME 50 session | Rust | Prototype |
 | `powercpu` | Host CPU architecture and feature report | Rust + Assembly | Started |
+| `powerbrand` | Host identity and logo/artwork branding | Rust | Started |
 | `power-base` | RHEL 10 bootc image definition | Containerfile | In progress |
 | `power-ubuntu` | Ubuntu 26.04 container images | Containerfile | In progress |
 | `power-installer` | Installer ISO and VM disk image built from `power-base` with `bootc-image-builder` | `scripts/build-image.sh` | Started |
@@ -130,6 +131,7 @@ powerOS/
 ├── powerbox/              # powerbox container tool (Rust)
 │   ├── Cargo.toml
 │   └── src/
+├── powerbrand/            # powerbrand identity/artwork branding (Rust)
 ├── powercpu/              # powercpu CPU report (Rust front end)
 │   ├── Cargo.toml
 │   ├── build.rs           # assembles the low-level file for the target

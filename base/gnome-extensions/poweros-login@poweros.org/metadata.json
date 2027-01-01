@@ -1,8 +1,8 @@
 {
   "uuid": "poweros-login@poweros.org",
-  "name": "powerOS Login",
-  "description": "Hide the clock and show * for password entry on the powerOS login screen.",
+  "name": "powerOS Shell Tweaks",
+  "description": "Show the date/time with a plain colon and use '*' for password entry on the powerOS login screen.",
   "shell-version": ["49"],
-  "session-modes": ["gdm"],
-  "version": 1
+  "session-modes": ["user", "gdm"],
+  "version": 2
 }

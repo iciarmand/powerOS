@@ -1,0 +1,15 @@
+[package]
+name = "powerbrand"
+version = "0.1.0"
+edition = "2021"
+description = "powerOS identity and artwork branding tool"
+license = "Apache-2.0"
+
+[[bin]]
+name = "powerbrand"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true
